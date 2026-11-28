@@ -195,7 +195,7 @@ end
 #S	... ,self, ...
 #t	'',,,,)
 #T	setNewTextFormat()
-#u	=new Array(...)
+#u	=new Array(...) and one func arg
 #vwVW	''''   ;=;=; ...
 #x	static. like new
 #y	a b -> ab -> a

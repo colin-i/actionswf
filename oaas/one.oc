@@ -20,12 +20,12 @@ import "translated" translated
 ^import "translate_buffer" translate_buffer
 import "untranslated" untranslated
 
-#a -d        m        vw --
+#a -d        m       -vw --
 #a--d-f- -  -- -- -- ---
 # -c---g- ---------------
 # b-def-hijklmnopqrstuvwx
 #-b--e-g -  lm op rs uvw
-#- --        -        -- yz
+#- --        -       u-- yz
 
 #              -      --
 #    -     -   -   -- --
@@ -359,6 +359,7 @@ m
 
 AddChild
 Alpha
+ArgsMix
 ArrayConstructor
 Bitmap
 BitmapMorph
