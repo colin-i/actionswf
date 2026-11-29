@@ -8,6 +8,7 @@ char stored_char#1
 charx outvalue#1+10+1+12+1 ;#zflash.text. TextFormat\0
 #                            zflash.net. SharedObject\0
 #                            yDELETE KEY\0
+#                            u4123123123 4123123123\0
 char firstline=FALSE
 char secondline=FALSE
 #char oneline=FALSE
@@ -136,7 +137,7 @@ function solver1(ss value)
 	end
 	return (NULL)
 end
-function solver2(ss value,ss before)
+function solver2(ss value,ss before,sdu ?startNr,sdu ?endNr)
 	sd ?c
 	char arracc_string="Array access is not allowed on flash.display."^
 	set c strncmp(value,#arracc_string,\.arracc_string) #with null to setFlag/return
@@ -252,7 +253,8 @@ function solver2(ss value,ss before)
 			set globals.stored_char (arrconstr_char)
 			callret solver_endb(value,\.arrconstr_string)
 		end
-		return (NULL)
+		call sprintf(#globals.outvalue,"%c%u %u",(arrconstr_char),startNr,endNr)
+		callret solver_end(value,\.arrconstr_string)
 	end
 	char vartype_string="Variable requires type-hint or initialization"^
 	set c strncmp(value,#vartype_string,\.vartype_string)

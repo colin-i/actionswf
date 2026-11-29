@@ -75,7 +75,7 @@ if lib:
 		lib.verbose.argtypes = [ctypes.c_char]
 
 		lib.solve1.argtypes = [ctypes.c_char_p]; lib.solve1.restype = ctypes.c_char_p
-		lib.solve2.argtypes = [ctypes.c_char_p,ctypes.c_char_p]; lib.solve2.restype = ctypes.c_char_p #,ctypes.c_char_p
+		lib.solve2.argtypes = [ctypes.c_char_p,ctypes.c_char_p,ctypes.c_uint,ctypes.c_uint]; lib.solve2.restype = ctypes.c_char_p #,ctypes.c_char_p
 		lib.solve4.argtypes = [ctypes.c_char_p]; lib.solve4.restype = ctypes.c_char_p
 		lib.solve7.argtypes = [ctypes.c_char_p,ctypes.c_char_p]; lib.solve7.restype = ctypes.c_char_p
 
@@ -771,21 +771,23 @@ if not os.environ.get('skip_comp'):
 						fp.write(line + os.linesep)
 					return #True
 
+				def byte_col(text, character):
+					# LSP character index (str index) -> byte offset into the UTF-8 encoded line
+					return len(text[:character].encode())
 				def diag():
 					pp=''
 					firstline=None
+					positionStart=d["range"]["start"]
+					positionEnd=d["range"]["end"]
 					if kind==7:
 						# this is unstable: module=d["args"]["moduleType"]["name"]
 						#field=d["args"]["entries"][0]["fields"][0]["field"]
 						#module=os.path.splitext(field["pos"]["file"])[0]
 
-						positions=d["range"]["end"]
-						line=positions["line"]
-
+						line=positionEnd["line"]
 						value=d["args"]["entries"][0]["fields"][0]["field"]["name"]
 					else:
-						positions=d["range"]["start"]
-						line=positions["line"]
+						line=positionStart["line"]
 						args=d["args"]
 						if kind==1:
 							if not args:
@@ -794,10 +796,10 @@ if not os.environ.get('skip_comp'):
 						else:
 							value=args.split("\n")[0] #JSON doesn't use the host OS's line-ending convention.
 							if kind==2:
-								character=positions["character"]
+								character=positionStart["character"]
 								hx = dest_lines(fullfilename)
 								# bytes of the full lines before, plus the bytes up to the character in the target line
-								offset_bytes = len("".join(hx[:line]).encode()) + len(hx[line][:character].encode())
+								offset_bytes = len("".join(hx[:line]).encode()) + byte_col(hx[line],character)
 
 								pp='('+str(line)+':'+str(character)+' at '+str(offset_bytes)+') to '
 
@@ -831,7 +833,7 @@ if not os.environ.get('skip_comp'):
 											if result: # 'Too many arguments' var arcon=new Array(1,2,3);
 												firstline=line
 												line=result[0]["range"]["start"]["line"]
-					return value,line,positions,pp,firstline
+					return value,line,positionStart,positionEnd,pp,firstline
 
 				dump=os.environ.get('dump')
 				unresolved=False;resolved=False
@@ -854,7 +856,7 @@ if not os.environ.get('skip_comp'):
 								if kind in [1,2,4,7]:
 									values=diag()
 									if values:
-										value,line,positions,pp,firstline=values
+										value,line,positionStart,positionEnd,pp,firstline=values
 										if verbose:
 											print(str(kind)+' '+pp+str(line)+' '+value) #+('' if not firstline else (' '+str(firstline))) #firstline is inside pp
 										#now is like: fix one error will fix another 4
@@ -873,12 +875,13 @@ if not os.environ.get('skip_comp'):
 											if line<len(lines): #Unexpected <end of file> is line==len(lines)
 												if kind==7:
 													hx_linestr = dest_lines(fullfilename)[line].rstrip(terminations)
-													solved = lib.solve7(value.encode(),hx_linestr[positions["character"]:].encode())
+													solved = lib.solve7(value.encode(),hx_linestr[positionEnd["character"]:].encode())
 												elif kind==4:
 													solved = lib.solve4(value.encode())
 												elif kind==2:
 													hx_linestr = dest_lines(fullfilename)[line]
-													solved = lib.solve2(value.encode(),hx_linestr[:positions["character"]][-6:].encode()) #-6 for a single case at the moment, hardcoded
+													solved = lib.solve2(value.encode(),hx_linestr[:positionStart["character"]][-6:].encode(),  #-6 for a single case at the moment, hardcoded
+														byte_col(hx_linestr,positionStart["character"]),byte_col(hx_linestr,positionEnd["character"]))
 													#??? after=dest_lines(fullfilename)[firstline][d["range"]["end"]["character"]:].encode() ,after ep25c so_keys.data[key_id]=code; is triggered to early
 													if lib.firstline()[0]:
 														#was demonstrated that it also can not have a firstline

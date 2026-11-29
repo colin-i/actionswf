@@ -105,7 +105,7 @@
 		label.setNewTextFormat(tf);
 		//u
 		function simpletest(a){}
-		simpletest(1,2);//3 u 15 16
+		simpletest(1,2);
 	}
 	//3x
 	var c=%u;
