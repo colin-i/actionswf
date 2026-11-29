@@ -447,51 +447,6 @@ function solver7(ss value,ss before)
 		set globals.stored_char (fill_char)
 		callret solver_endb(value,\.moveto_string)
 	end
-	set cursor pgdn_string_p()
-	set c strcmp(value,cursor)
-	if c=0
-		call sprintf(#globals.outvalue,"%c%c",(search_char),(pgdn_char))
-		return #globals.outvalue
-	end
-	set cursor pgup_string_p()
-	set c strcmp(value,cursor)
-	if c=0
-		call sprintf(#globals.outvalue,"%c%c",(search_char),(pgup_char))
-		return #globals.outvalue
-	end
-	char removelistener_string="removeListener"^
-	set c strncmp(value,#removelistener_string,\.removelistener_string)
-	if c=0
-		call sprintf(#globals.outvalue,"%c",(ignore_pref))
-		callret solver_end(value,\.removelistener_string)
-	end
-	set cursor remMC_string_p()
-	set c strcmp(value,cursor)
-	if c=0
-		call sprintf(#globals.outvalue,"%c",(remmc_char))
-		return #globals.outvalue
-	end
-	set cursor snewtextformat_p()
-	set c strcmp(value,cursor)
-	if c=0
-		call sprintf(#globals.outvalue,"%c",(ntextfmt_char))
-		return #globals.outvalue
-	end
-	set c strncmp(value,#globals.stage_string,\globals.stage_string)
-	if c=0
-		if before#=(Period)
-			inc before
-			if before#=(w_low)
-				call sprintf(#globals.outvalue,"%cw",(search_char))
-				callret solver_end(value,\globals.stage_string)
-			end
-			if before#=(h_low)
-				call sprintf(#globals.outvalue,"%ch",(search_char))
-				callret solver_end(value,\globals.stage_string)
-			end
-		end
-		return (NULL)
-	end
 	set cursor on_string_get(#z)
 	set c strncmp(value,cursor,z)
 	if c=0
@@ -549,6 +504,58 @@ function solver7(ss value,ss before)
 		if c=0
 			callret solver7_on_full(value,z,(Onev_char))
 		end
+		return (NULL)
+	end
+	set cursor pgdn_string_p()
+	set c strcmp(value,cursor)
+	if c=0
+		call sprintf(#globals.outvalue,"%c%c",(search_char),(pgdn_char))
+		return #globals.outvalue
+	end
+	set cursor pgup_string_p()
+	set c strcmp(value,cursor)
+	if c=0
+		call sprintf(#globals.outvalue,"%c%c",(search_char),(pgup_char))
+		return #globals.outvalue
+	end
+	char removelistener_string="removeListener"^
+	set c strncmp(value,#removelistener_string,\.removelistener_string)
+	if c=0
+		call sprintf(#globals.outvalue,"%c",(ignore_pref))
+		callret solver_end(value,\.removelistener_string)
+	end
+	set cursor remMC_string_p()
+	set c strcmp(value,cursor)
+	if c=0
+		call sprintf(#globals.outvalue,"%c",(remmc_char))
+		return #globals.outvalue
+	end
+	set cursor snewtextformat_p()
+	set c strcmp(value,cursor)
+	if c=0
+		call sprintf(#globals.outvalue,"%c",(ntextfmt_char))
+		return #globals.outvalue
+	end
+	set c strncmp(value,#globals.stage_string,\globals.stage_string)
+	if c=0
+		if before#=(Period)
+			inc before
+			if before#=(w_low)
+				call sprintf(#globals.outvalue,"%cw",(search_char))
+				callret solver_end(value,\globals.stage_string)
+			end
+			if before#=(h_low)
+				call sprintf(#globals.outvalue,"%ch",(search_char))
+				callret solver_end(value,\globals.stage_string)
+			end
+		end
+		return (NULL)
+	end
+	char variable="variable"^
+	set c strncmp(value,#.variable,\.variable)
+	if c=0
+		call sprintf(#globals.outvalue,"%c",(ignore_pref))
+		callret solver_end(value,\.variable)
 	end
 	return (NULL)
 end

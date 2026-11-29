@@ -102,8 +102,8 @@ else
 %.o: %.oc
 	${OCOMP} $< ${OFLAGS} include_sec 1
 	if [ -z "${ldprefer}" ]; then \
-		${OCONV} ${OCONVFLAGS} $<.x import;\
-		$(CC) ${model} -c -w -fPIC ${compilerflags} ${EXTRA_CFLAGS} $*.c;\
+		${OCONV} ${OCONVFLAGS} $<.x import && \
+		$(CC) ${model} -c -w -fPIC ${compilerflags} ${EXTRA_CFLAGS} $*.c; \
 	fi
 endif
 %.h: %.ohi

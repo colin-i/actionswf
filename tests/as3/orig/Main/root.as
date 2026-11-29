@@ -60,10 +60,8 @@ a Main*/
 		col['shape']._x=0;
 		var esd=this['shape2'];
 		//3dqwer esd
-
 		//attach undefined
 		attachMovie('flash.display.Shape',undefined,getNextHighestDepth());
-
 		//key
 		var k=Key.ENTER;
 		k=Key.DELETEKEY;
@@ -79,6 +77,8 @@ a Main*/
 		//on call
 		onRollOut();
 
+		//v
+		var zz=variable;
 		//z
 		var so_keys=SharedObject.getLocal('keys');
 

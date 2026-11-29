@@ -847,8 +847,8 @@ if not os.environ.get('skip_comp'):
 					fullfilename=file["file"]
 					if fullfilename: #at very bad code can: {'file': None,
 						filename=os.path.basename(fullfilename)
+						print(filename)
 						module=os.path.splitext(filename)[0]
-						print(module)
 						for d in file["diagnostics"]:
 							if d["severity"] == 1:
 								solved = None
