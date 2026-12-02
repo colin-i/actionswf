@@ -14,11 +14,11 @@ if argc=1
 	call puts("prexx_flags flagpre_mix flagpre_write_no") # 0x41509
 	set f (prexx_flags|flagpre_mix|flagpre_write_no) #xx to test also at ffdec
 elseif argc=2
-	call puts("xx_flags flag_compress flag_splitter_n")
-	set f (xx_flags|flag_compress|flag_splitter_n)
+	call puts("xx_flags flag_compress")
+	set f (xx_flags|flag_compress)               #|flag_splitter_n ffdec_26.4.0_nightly3613 was last observed version where push/pop where not moved at end
 elseif argc=3
-	call puts("flag_alt read_done flag_compress flag_splitter_n")
-	set f (flag_alt|read_done|flag_compress|flag_splitter_n)
+	call puts("flag_alt read_done flag_compress")
+	set f (flag_alt|read_done|flag_compress)     #|flag_splitter_n
 else
 	importx "sscanf" sscanf
 	call sscanf(a1,"%x",#f)  #long is only to test
@@ -42,7 +42,7 @@ call swf_button(150,50,#ButtonData)
 #call swf_button_last("var a;a=1","Qubmit")
 
 call action("
-/*function f(){
+function f(){
 	while(true){
 		if(a){
 			if(b)break;
@@ -50,8 +50,8 @@ call action("
 		return 1;
 	}
 	return 2;
-}*/
-function f()
+}
+/*function f()
 {
    if(a)
    {
@@ -66,7 +66,7 @@ function f()
       return 2;
    }
    return 1;
-}
+}*/
 
 function c(){
 }
