@@ -169,6 +169,7 @@ end
 import "debug_phase_parse" debug_phase_parse
 #pointer
 function action_code_row_ex_wrap(ss ac,ss ?a_block_detected,sd ?else_index)
+	set ac spaces(ac)        #a row can start after "{ " with the space still there
     sv p_c
     setcall p_c debug_code()
     set p_c# ac
@@ -324,6 +325,7 @@ function action_parse_conditions(ss ac,sd p_flags,sd p_for_detected)
 endfunction
 #pointer
 function action_code_row_parse(ss ac,ss ?a_block_detected,sd ?else_index)
+	set ac spaces(ac)       #spaces after the if/while condition, or after "{"
 	if ac#=(Openingbrace)
         if a_block_detected=(FALSE)
             call brace_blocks_add_parse((normal_marker))
