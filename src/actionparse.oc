@@ -611,6 +611,7 @@ endfunction
 
 #pointer
 function action_code_row_parse_tool_util(ss ac,ss p_op,sd endtype1,sd endtype2)
+	set ac spaces(ac)      #an argument after ,/( starts with the space still there
     if ac#=0
         call error("expeting a number, variables operations")
     endif

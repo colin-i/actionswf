@@ -155,6 +155,9 @@ function indents(){
 	return p;
 }
 
+if(a!=null)   {   trace(':');   }
+x = foo( new Array(1,2));
+
 ")
 #call actiond("for(a in b){c=1+c;}") will be ""b"" and here straight "b"
 call action("
