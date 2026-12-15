@@ -145,3 +145,9 @@ a.b(c).x[1].d();
 a.b(c).x.d(e).y.f(g);
 a.b(c).x.d().e=1;
 b=a.b(c).x.d();
+
+//typeof
+x = typeof a;
+if(typeof (a) == "number")
+	x = -typeof a;
+x = !typeof a;

@@ -800,6 +800,14 @@ function action_code_take_main(ss ac,ss p_op,ss delims)
 
 	#a function
 	ss cursor;set cursor pointer
+	#typeof something : same code as typeof(something)
+	setcall pointer action_code_parse_typeof(cursor,ac,p_op,delims)
+	if pointer!=(NULL)
+		if excla=(TRUE)
+			call action_code_set((ActionNot))
+		end
+		return pointer
+	endif
 	setcall pointer action_code_parse_new_or_call(cursor,(call_action_right),ac)
 	if pointer!=cursor
 		#a().b() : chained calls
@@ -852,6 +860,47 @@ function action_code_take_main(ss ac,ss p_op,ss delims)
 	if excla=(TRUE)
 		call action_code_set((ActionNot))
 	end
+	return pointer
+endfunction
+#pointer/NULL
+function action_code_parse_typeof(ss cursor,ss ac,ss p_op,ss delims)
+	#typeof something is written like the call typeof(something), the operand is only the next value: typeof a=="number" is (typeof a)=="number"
+	#typeof(something) stays the normal function call
+	ss pointer
+	setcall pointer str_expression_at_start(cursor,"typeof")
+	if pointer=cursor
+		return (NULL)
+	endif
+	ss after;set after cursor
+	add after 6   #strlen of typeof
+	set pointer spaces(pointer)
+	if pointer=after
+		return (NULL)
+	endif
+	if pointer#=(Nullchar)
+		call error("typeof expects a value")
+	endif
+	if ac!=cursor
+		call pointer_prefix()   #-typeof a : stays before the call, like at calls
+	endif
+	sd ?marker;setcall marker action_code_values_index_get()
+	call action_code_set((call_action_right))
+	set after# 0   #the end of the name, like the ( at calls
+	call action_code_set_pointer((no_pointer))
+	call action_code_set_pointer(cursor)
+	#the one argument
+	if pointer#=(Openparenthesis)
+		call action_code_set((parenthesis_start))
+		inc pointer
+		setcall pointer action_code_row_parse_tool(pointer,(Closeparenthesis))
+		set pointer spaces(pointer) # typeof (a) ==
+		set p_op# pointer#;set pointer# 0
+	else
+		setcall pointer action_code_take_main(pointer,p_op,delims)
+	endelse
+	call action_code_set((math_end))
+	call action_code_set((args_end))
+	set globalp.call_begin marker
 	return pointer
 endfunction
 #pointer
