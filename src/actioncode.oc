@@ -278,6 +278,16 @@ function action_null_compare(ss command)
 	callret strcmp("null",command) #int datax compare#1
 end
 
+#the pointer slot that was reserved with action_code_set_pointer(NULL), index in DWORD units like action_code_values_index_get
+function action_code_set_pointer_at(sdu ?index,sd value)
+	svu to=action_code_values_unit
+	mult to index
+	svu pointer
+	set pointer global.values_container
+	add pointer to
+	set pointer# value
+endfunction
+
 ^import "ret_cont_break" ret_cont_break #full
 import "brace_blocks_counter_inc" brace_blocks_counter_inc
 ^import "cond_blocks_at_index" cond_blocks_at_index 1 #full
@@ -420,6 +430,20 @@ function action__code_row_ex(sdu codepointer)
 	if attrib=(function_marker) #block_end
 		add codepointer (DWORD)
 		call brace_blocks_remove_write((TRUE))
+		return codepointer
+	end
+	if attrib=(try_start)
+		add codepointer (DWORD)
+		callret action_code_try_start(codepointer)
+	end
+	if attrib=(try_marker) #block_end, the catch body follows
+		add codepointer (DWORD)
+		call action_code_try_end()
+		return codepointer
+	end
+	if attrib=(catch_marker) #block_end
+		add codepointer (DWORD)
+		call action_code_catch_end()
 		return codepointer
 	end
 	if attrib=(block_else_end)
@@ -586,6 +610,8 @@ import "add_dummy_jump" add_dummy_jump
 import "resolve_back_jump" resolve_back_jump
 
 import "write_forward_offset" write_forward_offset
+import "write_try_size" write_try_size
+^import "brace_blocks_remove_write_offset" brace_blocks_remove_write_offset #full
 #next/same
 function action_code_write_conditions(sd codepointer)
 	#verify for condition tag
@@ -873,6 +899,57 @@ function action_code_do_end(sd codepointer)
 	return codepointer
 end
 
+#ActionTry: flags, TrySize, CatchSize, FinallySize, catch name, then the try body and the catch body follow as normal actions
+const try_catch_flag=1   #CatchBlockFlag, no finally, the name is not a register
+const try_header_size=1+(3*WORD)
+#codepointer, is right after try_start: the catch name
+function action_code_try_start(sv codepointer)
+	ss name
+	set name action_code_get_pointer(#codepointer)
+	svu ?name_size
+	setcall name_size strlen(name)
+	inc name_size
+	sdu ?content_size
+	set content_size name_size
+	add content_size (try_header_size)
+	if content_size>^(maxuint16)
+		call error("error at try")
+	endif
+	call actionrecordheader((ActionTry),content_size)
+	ss ?flags=try_catch_flag
+	call swf_actionblock_add(#flags,1)
+	sw ?dummy=0
+	sd ?try_word;setcall try_word swf_actionblock_get_size()
+	call swf_actionblock_add(#dummy,(WORD))  #TrySize
+	sd ?catch_word;setcall catch_word swf_actionblock_get_size()
+	call swf_actionblock_add(#dummy,(WORD))  #CatchSize
+	call swf_actionblock_add(#dummy,(WORD))  #FinallySize
+	call swf_actionblock_add(name,name_size)
+	#the positions of the sizes stay in the blocks, the try body start is the last
+	sd block
+	setcall block cond_blocks()
+	set block# catch_word
+	call brace_blocks_counter_inc()
+	setcall block cond_blocks()
+	set block# try_word
+	call brace_blocks_counter_inc()
+	setcall block cond_blocks()
+	setcall block# swf_actionblock_get_size()
+	call brace_blocks_counter_inc()
+	return codepointer
+endfunction
+function action_code_try_end()
+	sdu ?start;setcall start brace_blocks_remove_write_offset()
+	sdu ?word;setcall word brace_blocks_remove_write_offset()
+	call write_try_size(word,start)
+	#the catch body starts here, the position of its size is below
+	callg brace_blocks_add_write_current()
+endfunction
+function action_code_catch_end()
+	sdu ?start;setcall start brace_blocks_remove_write_offset()
+	sdu ?word;setcall word brace_blocks_remove_write_offset()
+	callg write_try_size(word,start)
+endfunction
 function action_code_else_add()
     #write dummy jump
     call actionrecordheader((ActionJump),(actionjump_contentsize))

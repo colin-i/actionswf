@@ -60,6 +60,11 @@ int main(int argc,char**argv){
 	int sprite=swf_sprite_done(presprite);
 	swf_exports_add(sprite,"carSymbol");
 
+	swf_showframe();
+	a=text("./aoc/c");
+	action(a);
+	free(a);
+
 	swf_done();
 	exit(erbool_get());
 }

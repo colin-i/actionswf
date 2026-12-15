@@ -43,7 +43,7 @@ ss buf;set buf text("./aoc/a")
 sd sz;sd bf=0
 call actionsf(#bf,#sz,buf,1,"a")
 call actionsf(#bf,#sz,"var a=%u+%u",1,2)
-call free(bf)
+call free(bf);call free(buf)
 
 sd presprite;set presprite swf_sprite_new()
 call action_sprite(presprite,"trace('b'+this.value)")
@@ -51,6 +51,12 @@ set buf text("./aoc/b")
 call action_init_sprite(presprite,buf)
 sd sprite;set sprite swf_sprite_done(presprite)
 call swf_exports_add(sprite,"carSymbol")
+call free(buf)
+
+call swf_showframe()
+set buf text("./aoc/c")
+call action(buf)
+call free(buf)
 
 call swf_done()
 

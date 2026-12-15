@@ -1,0 +1,4 @@
+
+//try catch
+try { invalidProgram.upload(new Array(), new Array()); } catch (error) { invalidUploadCaught = true; }
+//action script 2, not recognized in swfdump

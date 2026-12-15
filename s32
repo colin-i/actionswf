@@ -14,7 +14,8 @@ reln data32.txt
 reln example.swf.data32.txt
 
 if [ -n "${mirror}" ]; then git pull local master; fi && \
-if [ -z "${1}" ]; then make clean && cd dev && make && cd ../src && ./mr32d && cd ../example && ./mr32d && cd ..; fi && \
+if [ -z "${1}" ]; then make clean; fi && \
+cd dev && make && cd ../src && ./mr32d && cd ../example && ./mr32d && cd .. && \
 cd ./tests/data && CC=arm-linux-gnueabihf-gcc asan=x ./b
 
 # libc6:armhf gcc-arm-linux-gnueabihf

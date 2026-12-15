@@ -12,6 +12,8 @@ data compare_bool=FALSE
 datax counter#1
 datax call_begin#1 #index (DWORD units) of the last parsed call marker
 datax blocks_mem#brace_blocks_max
+datax try_slots#brace_blocks_max #values index (DWORD units) of the catch name slot of each open try body, the catch closes the last one
+datax try_depth#1
 wordu swapsdata_index=0
 valuexu swapdsdata#swapsdata_max
 
@@ -74,12 +76,19 @@ function cond_blocks_noerror()
 	callret cond_blocks_at_index(globalp.counter)
 endfunction
 
-function cond_blocks_at_index(sd i)
+function cond_blocks_at_index(sdu ?i)
 	sd blocks;set blocks #globalp.blocks_mem
 	mult i (cond_block_size)
 	add blocks i
 	return blocks
 endfunction
+function try_blocks_trail()
+	sd p;set p #globalp.try_slots
+	sdu ?off;set off globalp.try_depth
+	mult off (DWORD)
+	add p off
+	return p
+end
 
 function for_in(sdu ?f)
 	set globalp.flag f
@@ -95,6 +104,7 @@ end
 
 function action_data()
 	call brace_blocks_counter_init()
+	set globalp.try_depth 0
 	set globalp.type (ret_cont_break_nothing)
 end
 function action_parse_init()
@@ -137,6 +147,7 @@ import "swf_actionblock_get_mem_size" swf_actionblock_get_mem_size
 
 import "action_code_set" action_code_set
 import "action_code_set_pointer" action_code_set_pointer
+import "action_code_set_pointer_at" action_code_set_pointer_at
 import "error" error
 const add=Plus
 const sub=Hyphen
@@ -244,6 +255,18 @@ function action_parse_conditions(ss ac,sd p_flags,sd p_for_detected)
 		set p_for_detected# 1 #no parenthesis expression after do
 		return pointer
 	end
+	#try
+	set pointer str_expression_at_start(ac,"try")
+	if pointer!=ac
+		set pointer spaces(pointer)
+		if pointer#!=(Openingbrace)
+			call error("expecting { after try")
+		endif
+		call action_code_try_open()
+		set p_flags# (try_marker)
+		set p_for_detected# 1 #no parenthesis expression after try
+		return pointer
+	endif
     #for
         setcall pointer str_expression_at_start(ac,"for")
         if pointer=ac;return pointer;endif
@@ -1253,12 +1276,70 @@ function brace_blocks_remove_parse(ss ac) #else is at brace_blocks_remove_parse_
 				call action_code_set((whileblock_end))
 			elseif type=(do_marker) #braced or not, the tail follows the body
 				set ac do_while_tail(ac)
-			else #if_marker function_marker
+			else #if_marker function_marker try_marker catch_marker
 				call action_code_set(type) #block_end
+				if type=(try_marker)
+					if consecutive=(consecutive_flag)
+						call error("try must be inside braces")
+					endif
+					set ac action_code_parse_catch(ac)
+				endif
 			endelse
 		endif
 	endwhile
 	return ac
+endfunction
+#try { : the catch name is not known here, a slot is kept for it in the values and is set when the catch is parsed (code writes the name in the header, before the try body)
+function action_code_try_open()
+	if globalp.try_depth=(brace_blocks_max)
+		call error("too many nested try blocks")
+	endif
+	call action_code_set((try_start))
+	sd ?slot;setcall slot action_code_values_index_get()
+	call action_code_set_pointer((NULL))
+	sd p;set p try_blocks_trail()
+	set p# slot
+	inc globalp.try_depth
+endfunction
+#pointer, ac is right after the } of a try body: catch ( name ) {
+function action_code_parse_catch(ss ac)
+	ss pointer
+	set ac spaces(ac)
+	setcall pointer str_expression_at_start(ac,"catch")
+	if pointer=ac
+		call error("expecting catch after the try block")
+	endif
+	set pointer spaces(pointer)
+	if pointer#!=(Openparenthesis)
+		call error("expecting ( after catch")
+	endif
+	inc pointer
+	set pointer spaces(pointer)
+	ss name;set name pointer
+	sd len;setcall len strcspn(pointer," )")
+	if len=0
+		call error("expecting the variable name at catch")
+	endif
+	ss name_end;set name_end pointer
+	add name_end len
+	set pointer name_end
+	set pointer spaces(pointer)
+	if pointer#!=(Closeparenthesis)
+		call error("expecting ) at catch")
+	endif
+	inc pointer
+	set name_end# 0
+	set pointer spaces(pointer)
+	if pointer#!=(Openingbrace)
+		call error("expecting { after catch(...)")
+	endif
+	inc pointer
+	#
+	dec globalp.try_depth
+	sd p;set p try_blocks_trail()
+	call action_code_set_pointer_at(p#,name)
+	call brace_blocks_add_parse((catch_marker))
+	return pointer
 endfunction
 #pointer, ac is right after the do body: while ( condition ) ;
 function do_while_tail(ss ac)
@@ -1354,6 +1435,20 @@ function write_forward_offset_base(sdu ?offset,ss ?skip_xlog,ss ?xlog_j)
 	if skip_xlog=(FALSE)
 		callg debug_phase_code_add_jump_if(mem,xlog_j)
 	end
+endfunction
+#the sizes of the try and catch bodies are counted from the start of the body (the name follows the size words), unlike the forward offsets
+function write_try_size(sdu ?wordpos,sdu ?bodystart)
+	sd mem
+	sdu ?size
+	!xor size size ## c problem
+	call swf_actionblock_get_mem_size(#mem,#size)
+	#
+	add mem wordpos
+	sub size bodystart
+	if size>^(maxuint16)
+		call error("try/catch block is too big")
+	endif
+	call stack_to_word_arg(size,mem)
 endfunction
 function forward_jump_check(sd ?size) #is short is swf<x related to totalvalues #is swu but what if is going to 0x10000 at c?
 	if size>^0x7fFF

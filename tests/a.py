@@ -29,6 +29,9 @@ actionswf.action_init_sprite(presprite,text("./aoc/b"))
 sprite=actionswf.sprite_done(presprite)
 actionswf.exports_add(sprite,"carSymbol")
 
+actionswf.showframe()
+actionswf.action(text("./aoc/c"))
+
 actionswf.done()
 
 exit(0)

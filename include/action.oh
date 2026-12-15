@@ -38,6 +38,7 @@ const do_start=0xfe0FF0f0             #1
 const label=0xff0FF0f0                #L
 const call_chain_left=0xff0AA0a0      #1 CL RH
 const call_chain_path=0xff0BB0b0      #1 CL RH
+const try_start=0xff0CC0c0            #1 try: name pointer follows, set at the catch
 
 const no_flag=0                        #code only
 const consecutive_flag=0x80000000      #parse only
@@ -55,6 +56,8 @@ const forin_marker=0x49090a0a         #code only
 const forwhiletrue_marker=0x4b0b0c0c  #code only
 const else_marker=0x4d0d0e0e          #1
 const top_marker=0x4f0f0e0e           #code only
+const try_marker=0x61111212           #1 block_end, the catch body follows
+const catch_marker=0x63131414         #1 block_end
 
 const ActionSubtract=0x0B      #OP
 const ActionMultiply=0x0C      #OP
@@ -113,6 +116,7 @@ const ActionEnumerate2=0x55
 const ActionGotoFrame=0x81      #builtin
 const ActionStoreRegister=0x87
 const ActionConstantPool=0x88
+const ActionTry=0x8F
 const ActionJump=0x99
 const ActionDefineFunction=0x9B
 #const ActionGotoFrame2=0x9F
