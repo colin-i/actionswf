@@ -17,5 +17,5 @@ cd example && make clean && cd ../csrc && make clean && cd .. && make clean && p
 #new Array()
 #a
 
-#part isn't
+#part isn't:
 #a=a[3[2]]
