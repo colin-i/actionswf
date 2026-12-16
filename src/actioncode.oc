@@ -1283,6 +1283,11 @@ function action_code_right_util_ex(sd codepointer,sd outside_compare2)
 			continue
 		endelseif
 		setcall codepointer action_code_right_number(codepointer)
+		#unary ! is stored after its operand, apply it before the binary operation: a+!b
+		while codepointer#=(ActionNot)
+			call action_one((ActionNot))
+			add codepointer (DWORD)
+		endwhile
 		if operation!=(compare_action)
 			call action_one(operation)
 		else

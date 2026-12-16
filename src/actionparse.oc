@@ -851,6 +851,9 @@ function action_code_take_main(ss ac,ss p_op,ss delims)
 			set pointer action_code_call_member_tail(pointer,delims)
 			break
 		end
+		if ac!=cursor
+			call action_code_set((math_end)) #closes the unary minus parenthesis
+		end
 		if excla=(TRUE)
 			call action_code_set((ActionNot))
 		end
@@ -923,6 +926,9 @@ function action_code_parse_typeof(ss cursor,ss ac,ss p_op,ss delims)
 	endelse
 	call action_code_set((math_end))
 	call action_code_set((args_end))
+	if ac!=cursor
+		call action_code_set((math_end)) #closes the unary minus parenthesis
+	endif
 	set globalp.call_begin marker
 	return pointer
 endfunction
@@ -990,6 +996,8 @@ function action_code_take_pointer(sd ac)
     endelse
 endfunction
 function pointer_prefix()
+	#unary minus is (0-x), the caller adds math_end after x
+	call action_code_set((parenthesis_start))
 	call action_code_set((ap_Integer))
 	call action_code_set(0)
 	call action_code_set((ActionSubtract))
@@ -1017,6 +1025,7 @@ function numeric_code_orConstruction(ss ac)
 				call pointer_prefix()
 				set pointer spaces(pointer)
 				call action_code_take_pointer(pointer)
+				call action_code_set((math_end)) #closes the unary minus parenthesis
 				return (TRUE)
 			end
 			sd ?b=-1^doubleH_sign
