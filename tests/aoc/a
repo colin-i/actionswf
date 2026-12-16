@@ -151,3 +151,7 @@ x = typeof a;
 if(typeof (a) == "number")
 	x = -typeof a;
 x = !typeof a;
+
+//more tests
+if (a == 0) { } else if (a == 1) { } else if (a == 2) { }
+c = a and !b;

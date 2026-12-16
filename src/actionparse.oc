@@ -385,6 +385,7 @@ function else_verify(ss ac,sd ?else_index)
 
 	ss pointer
 	!xor bool_is_elseif bool_is_elseif ##same problems with recursive vars at .o
+	setcall ac spaces(ac) #for "} else" , tests/aoc/a
 	setcall pointer else_elseif_expression(ac,#bool_is_elseif)
 	if ac=pointer
 		return ac
@@ -403,7 +404,7 @@ function else_verify(ss ac,sd ?else_index)
 			#
 			set c_ind globalp.counter
 		endwhile
-		set ac pointer
+		setcall ac spaces(pointer) #for second "} else" , tests/aoc/a
 		ss ?prev_else_elseif;set prev_else_elseif bool_is_elseif
 		setcall pointer else_elseif_expression(ac,#bool_is_elseif)
 		if prev_else_elseif=(FALSE);if bool_is_elseif=(TRUE)
