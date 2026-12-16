@@ -670,6 +670,9 @@ function action_parse_loop(ss ac,ss p_op,sd endtype1,sd endtype2,sd p_ifElse_boo
 	set end# endtype1
 	set end2# endtype2
     #
+	#&& binds tighter than || : the right side is grouped like it has parentheses
+	ss ?and_open=FALSE
+	ss ?or_open=FALSE
     whiletrue
 		set ac spaces(ac) #ffdec
 		ss ?op         ;#op can't be charx, is recursive stack variable, is cleared in two places, here and at sv p_op
@@ -695,6 +698,8 @@ function action_parse_loop(ss ac,ss p_op,sd endtype1,sd endtype2,sd p_ifElse_boo
 			setcall ac action_code_take_main(ac,#op,#globalp.operations_full)
 			if op=(ifElse_sign)
 				inc ac
+				call action_parse_close_group(and_open)
+				call action_parse_close_group(or_open)
 				call action_code_set((ifElse_start))
 				set p_ifElse_bool# (TRUE)
 				setcall ac action_code_row_parse_tool(ac,(Colon))
@@ -713,20 +718,43 @@ function action_parse_loop(ss ac,ss p_op,sd endtype1,sd endtype2,sd p_ifElse_boo
 				if p_op!=0
 					set p_op# op
 				endif
+				call action_parse_close_group(and_open)
+				call action_parse_close_group(or_open)
 				set end# saved_end
 				set end2# saved_end2
 				return ac
 			endif
 			setcall bl action_parse_utilEndTypes(op,p_op,endtype1,endtype2)
 			if bl=(TRUE)
+				call action_parse_close_group(and_open)
+				call action_parse_close_group(or_open)
 				set end# saved_end
 				set end2# saved_end2
 				return ac
 			endif
 			sd ?x;setcall x action_parse_take_action(op,ac)
-			call action_code_set(x)
+			if x=(ActionAnd)
+				call action_parse_close_group(and_open)
+				call action_code_set(x)
+				call action_code_set((parenthesis_start))
+				set and_open (TRUE)
+			elseif x=(ActionOr)
+				call action_parse_close_group(and_open)
+				call action_parse_close_group(or_open)
+				set and_open (FALSE)
+				call action_code_set(x)
+				call action_code_set((parenthesis_start))
+				set or_open (TRUE)
+			else
+				call action_code_set(x)
+			endelse
 		endelse
     endwhile
+endfunction
+function action_parse_close_group(ss ?is_open)
+	if is_open=(TRUE)
+		call action_code_set((math_end))
+	endif
 endfunction
 #action
 function action_parse_take_action(ss ?op,ss ac)
