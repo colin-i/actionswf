@@ -513,7 +513,7 @@ function action_parse_pack(ss ac,ss ?endChar)
 			ss test
 			set test marker
 			sub test 2
-			sd another_test
+			sv ?another_test
 			set another_test test
 			sub another_test pointer
 			#test for some size for ++ or --

@@ -662,7 +662,7 @@ end
 
 #alloc
 function dupreserve_string(ss str)
-    sd len
+	svu ?len
     setcall len strlen(str)
     inc len
 	callret memalloc(len)
