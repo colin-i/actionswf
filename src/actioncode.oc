@@ -1314,6 +1314,9 @@ function action_code_right_number(sd codepointer)
 		add codepointer (DWORD)
 		callret action_code_right_util(codepointer)
 	endif
+	if codepointer#=(function_action) #a function used as a value
+		callret action_definefunction(codepointer)
+	endif
 	ss ?right_call=FALSE
 	if codepointer#=(call_action_right)
 		set right_call (TRUE)
@@ -1416,6 +1419,8 @@ function action_definefunction(sd codepointer)
 		setcall codepointer action__code_row(codepointer)
 		setcall index_current brace_blocks_counter()
 	endwhile
+	#the last row of the body must not mark the outer block, the function can be inside an expression
+	set global.rcb (ret_cont_break_nothing)
 	#close function marker for return and for..in case
 	call brace_blocks_counter_dec()
 	#for debug log codeSize

@@ -350,7 +350,6 @@ endfunction
 
 #
 
-import "free_all_swaps" free_all_swaps
 function freelater() #forced free
 	#this can be after code_values(in last_free); but normal is this at action and last_free at swf_done(without this)
 	call action_debug_free_macro()
@@ -360,7 +359,6 @@ function freelater() #forced free
 	call file_resources_free()
 
 	#swaps
-	call free_all_swaps()
 endfunction
 
 #bool

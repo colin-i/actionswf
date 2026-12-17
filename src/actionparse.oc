@@ -3,7 +3,6 @@ Format ElfObj64
 include "../include/prog.h" "../include/prog.oh"
 const cond_block_size=DWORD
 const brace_blocks_max=100*cond_block_size
-const swapsdata_max=0x100
 
 #multithread unsafe
 dataxu flag#1
@@ -14,8 +13,6 @@ datax call_begin#1 #index (DWORD units) of the last parsed call marker
 datax blocks_mem#brace_blocks_max
 datax try_slots#brace_blocks_max #values index (DWORD units) of the catch name slot of each open try body, the catch closes the last one
 datax try_depth#1
-wordu swapsdata_index=0
-valuexu swapdsdata#swapsdata_max
 
 char operations_base="+-*/%&|^<>?"
 #                     + - * / % & | ^ < > ? ( ! = e1e2
@@ -23,7 +20,6 @@ char operations_full={0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0} #here can go another wa
 char parse_pack_chars={Equals,0,0,0} #but parse_pack_chars[0] is hardcoded this way, a tradeoff with c
 char member_delims=".["
 
-const swapdata_max=0x400
 
 #win32 with _
 #all of these are builtin from string/stdlib
@@ -116,20 +112,6 @@ function action_parse_init()
 	call memcpy(a,#c,3)
 end
 
-function free_a_swap()
-	dec globalp.swapsdata_index
-	sv pointer=:
-	mult pointer globalp.swapsdata_index
-	add pointer #globalp.swapdsdata
-	call free(pointer#)
-end
-function free_all_swaps()
-	while globalp.swapsdata_index!=0
-		call free_a_swap()
-	end
-end
-
-^import "action_code_get" action_code_get
 ^import "action_code_values" action_code_values
 ^import "action_code_values_index" action_code_values_index #full
 import "action_code_values_index_get" action_code_values_index_get
@@ -832,6 +814,18 @@ function action_code_take_main(ss ac,ss p_op,ss delims)
 		set pointer spaces(pointer) ;#ffdec _text.message = \"Angle: \" +b
 		set p_op# pointer#;set pointer# 0
 		return pointer
+	endif
+
+	#a function as a value: f(function(c){}) , return function(){}
+	ss func
+	setcall func str_expression_at_start(ac,"function")
+	if func!=ac
+		if func#=(Openparenthesis)
+			setcall func action_code_parse_deffunction(ac)
+			set func spaces(func)
+			set p_op# func#;set func# 0
+			return func
+		endif
 	endif
 
 	ss ?excla
@@ -1798,54 +1792,22 @@ function action_code_parse_function_arguments(ss pointer)
         return pointer
     endif
 	#
-	#need to swap the arguments for the call function
-	sd cursor
-	set cursor get_a_swap()
-	sd ?all_nr=swapdata_max*:
-	sd ?nr
-	set nr all_nr
-	add cursor nr
+	#the arguments must be in reverse order for the call: each new one is moved before the previous ones
+	#in place, a function argument can be of any size
+	sd ?begin;setcall begin action_code_values_index_get()
 
-	sd start_data
-	sd data
-	setcall start_data action_code_get()
-	sub start_data action_code_values()
-	set data start_data
-
-	sd sizemark
-	setcall sizemark action_code_values_index()
-	sd ?sizepointer
-	set sizepointer sizemark#
-	#
 	ss ?op=0
 	while op!=close
-        setcall pointer action_code_row_parse_tool_util(pointer,#op,comma,close)
-        if op=0
-            call error("close the function arguments sign expected: )")
-        endif
-        #
-        sd ?dif
-        set dif sizemark#
-        sub dif sizepointer
-        set sizepointer sizemark#
-        mult dif (DWORD)
-        #
-        sub nr dif
-        if nr<0
-            call error("too many function arguments")
-        endif
-        sub cursor dif
-
-		add data action_code_values()
-		call memcpy(cursor,data,dif) #copy at end arguments
-		sub data action_code_values()
-		add data dif
+		sd ?mid;setcall mid action_code_values_index_get()
+		setcall pointer action_code_row_parse_tool_util(pointer,#op,comma,close)
+		if op=0
+			call error("close the function arguments sign expected: )")
+		endif
+		if mid!=begin
+			sd ?end;setcall end action_code_values_index_get()
+			call action_code_values_rotate(begin,mid,end)
+		endif
 	endwhile
-	add start_data action_code_values()
-
-	sub all_nr nr
-	call memcpy(start_data,cursor,all_nr) #copy swaped arguments
-	call free_a_swap()
 
 	return pointer
 endfunction
@@ -1923,21 +1885,5 @@ function action_code_parse_function_defarguments(ss ac)
 		call error("close the function arguments sign expected: )")
 	endwhile
 endfunction
-
-function get_a_swap()
-	#will be blocked by topmost size (too many function arguments). information an a() from a(a(...)) is 0x2c(44) at .x
-	if globalp.swapsdata_index<(swapsdata_max)
-		sd a;set a malloc(:*swapdata_max)
-		if a!=(NULL)
-			sv pointer=:
-			mult pointer globalp.swapsdata_index
-			add pointer #globalp.swapdsdata
-			set pointer# a
-			inc globalp.swapsdata_index
-			return a
-		end
-	end
-	call error("error at function call arguments swap")
-end
 
 entryraw globalp()
