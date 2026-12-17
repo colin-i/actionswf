@@ -26,15 +26,15 @@ There is also <i>actionswf-devel</i>(noarch).\
 \
 \
 On openSUSE(x86_64), run the following as __root__:\
-For openSUSE Tumbleweed:
-```sh
-zypper addrepo https://download.opensuse.org/repositories/home:costin/openSUSE_Tumbleweed/home:costin.repo
-```
 For openSUSE Leap:
 ```sh
 zypper addrepo https://download.opensuse.org/repositories/home:costin/openSUSE_Leap_16.1/home:costin.repo
 ```
 Replace *16.1* with *16.0* or *15.6* if needed.\
+For openSUSE Tumbleweed:
+```sh
+zypper addrepo https://download.opensuse.org/repositories/home:costin/openSUSE_Tumbleweed/home:costin.repo
+```
 And:
 ```sh
 zypper refresh
