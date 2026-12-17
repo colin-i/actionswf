@@ -667,6 +667,7 @@ function action_parse_loop(ss ac,ss p_op,sd endtype1,sd endtype2,sd p_ifElse_boo
 			#set end2# endtype2
 			#0 is the marker after op set; used at strings; and logicalAnd logicalOr shr and sar are not needing 0 but it's faster for strings
 			set ac spaces(ac) #ffdec
+			call action_parse_word_operator(ac)
 			set op ac#;set ac# 0
 			set was_parenthesis 1
 		endif
@@ -805,6 +806,37 @@ function action_code_extended_operations(ss pointer,ss ?op)
 
     return pointer
 endfunction
+#newpos
+function compat_words(ss pointer,sd pos)
+	#ffdec compatibility with deprecated and/or
+	set pos compat(pointer,pos," and ","&&")
+	#no "if not found": an earlier "or" must be seen too: b or c and d
+	set pos compat(pointer,pos," or ","||")
+	#https://help.adobe.com/en_US/as3/learn/WSf00ab63af761f1702761490412937d6fc9b-7fda.html   && < ||
+	#AS2 follows the same ECMAScript rule, as do C, Java and JavaScript, the ECMA-262 grammar
+
+	return pos
+endfunction
+#ffdec deprecated and/or when the value before is not a variable: "a" and b , f() or b , (a) and b
+#pointer is where the operator is expected
+function action_parse_word_operator(ss pointer)
+	ss second;set second pointer
+	inc second
+	ss next
+	setcall next str_expression_at_start(pointer,"and")
+	if next!=pointer
+		set pointer# (Ampersand)
+		set second# (Ampersand)
+		inc second
+		set second# (Space)
+		ret
+	endif
+	setcall next str_expression_at_start(pointer,"or")
+	if next!=pointer
+		set pointer# (Verticalbar)
+		set second# (Verticalbar)
+	endif
+endfunction
 #pointer
 function action_code_take_main(ss ac,ss p_op,ss delims)
 	#a string
@@ -812,6 +844,7 @@ function action_code_take_main(ss ac,ss p_op,ss delims)
 	setcall pointer action_code_str(ac)
 	if pointer!=(NULL)
 		set pointer spaces(pointer) ;#ffdec _text.message = \"Angle: \" +b
+		call action_parse_word_operator(pointer)
 		set p_op# pointer#;set pointer# 0
 		return pointer
 	endif
@@ -823,6 +856,7 @@ function action_code_take_main(ss ac,ss p_op,ss delims)
 		if func#=(Openparenthesis)
 			setcall func action_code_parse_deffunction(ac)
 			set func spaces(func)
+			call action_parse_word_operator(func)
 			set p_op# func#;set func# 0
 			return func
 		endif
@@ -881,6 +915,7 @@ function action_code_take_main(ss ac,ss p_op,ss delims)
 			call action_code_set((ActionNot))
 		end
 		set pointer spaces(pointer) #ffdec
+		call action_parse_word_operator(pointer)
 		set p_op# pointer#;set pointer# 0
 		return pointer
 	endif
@@ -889,18 +924,13 @@ function action_code_take_main(ss ac,ss p_op,ss delims)
 	sd pos
 	setcall pos strcspn(pointer,delims)
 
-	#ffdec compatibility with deprecated and/or
-	set pos compat(pointer,pos," and ","&&")
-	#no "if not found": an earlier "or" must be seen too: b or c and d
-	set pos compat(pointer,pos," or ","||")
-	#https://help.adobe.com/en_US/as3/learn/WSf00ab63af761f1702761490412937d6fc9b-7fda.html   && < ||
-	#AS2 follows the same ECMAScript rule, as do C, Java and JavaScript, the ECMA-262 grammar
-
+	set pos compat_words(pointer,pos)
 	add pointer pos
 	while pointer#=(Openingbracket)
 		setcall pointer brackets_test(pointer)
 		#continue with the member
 		setcall pos strcspn(pointer,delims)
+		set pos compat_words(pointer,pos)
 		add pointer pos
 	endwhile
 	call memtrailstrict(pointer)
@@ -943,6 +973,7 @@ function action_code_parse_typeof(ss cursor,ss ac,ss p_op,ss delims)
 		inc pointer
 		setcall pointer action_code_row_parse_tool(pointer,(Closeparenthesis))
 		set pointer spaces(pointer) # typeof (a) ==
+		call action_parse_word_operator(pointer)
 		set p_op# pointer#;set pointer# 0
 	else
 		setcall pointer action_code_take_main(pointer,p_op,delims)
@@ -1149,10 +1180,12 @@ function action_code_call_member_tail(ss pointer,ss delims)
 	ss tail;set tail pointer
 	sd pos
 	set pos strcspn(tail,delims)
+	set pos compat_words(pointer,pos)
 	add pointer pos
 	while pointer#=(Openingbracket)
 		setcall pointer brackets_test(pointer)
 		setcall pos strcspn(pointer,delims)
+		set pos compat_words(pointer,pos)
 		add pointer pos
 	endwhile
 	call memtrailstrict(pointer)

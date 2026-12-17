@@ -120,6 +120,11 @@ a=b().c;
 a=b.c().d;
 a=eval("")[0];
 
+//and or
+if (a == 0) { } else if (a == 1) { } else if (a == 2) { }
+c = a and !b;
+trace(a == "b" and c);
+
 //do-while
 a=1;do{a=a+1;trace(a);}while(a<5);
 a=1;do a=a+1;while(a<5);trace(a);
@@ -146,13 +151,10 @@ a.b(c).x.d(e).y.f(g);
 a.b(c).x.d().e=1;
 b=a.b(c).x.d();
 
+a.addEventListener("b", function(c) {});//inline function
+
 //typeof
 x = typeof a;
 if(typeof (a) == "number")
 	x = -typeof a;
 x = !typeof a;
-
-//more tests
-if (a == 0) { } else if (a == 1) { } else if (a == 2) { }
-c = a and !b;
-a.addEventListener("b", function(c) {});//inline function
