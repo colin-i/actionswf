@@ -164,6 +164,7 @@ trace(a * -b);
 a = b == 1 && c == 2;
 a = b == 1 || c == 2;
 a = b && c ? d : e;
+a = b || c && d || e;
 ")
 #call actiond("for(a in b){c=1+c;}") will be ""b"" and here straight "b"
 call action("

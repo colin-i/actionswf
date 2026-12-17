@@ -896,11 +896,11 @@ function action_code_take_main(ss ac,ss p_op,ss delims)
 	setcall pos strcspn(pointer,delims)
 
 	#ffdec compatibility with deprecated and/or
-	sd was;set was pos
 	set pos compat(pointer,pos," and ","&&")
-	if was=pos
-		set pos compat(pointer,pos," or ","||")
-	end
+	#no "if not found": an earlier "or" must be seen too: b or c and d
+	set pos compat(pointer,pos," or ","||")
+	#https://help.adobe.com/en_US/as3/learn/WSf00ab63af761f1702761490412937d6fc9b-7fda.html   && < ||
+	#AS2 follows the same ECMAScript rule, as do C, Java and JavaScript, the ECMA-262 grammar
 
 	add pointer pos
 	while pointer#=(Openingbracket)
