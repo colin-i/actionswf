@@ -27,6 +27,7 @@ class flag(IntEnum):
 	splitter_r=         0x200000
 	no_metadata_version=0x400000
 	compat_x_maxuint16= 0x800000
+	x_unlink=           0x1000000
 
 class flags(IntEnum):
 	pool=        flag.pre_pool_write|flag.pool_read
@@ -40,8 +41,10 @@ class flags(IntEnum):
 class flagss(IntEnum):
 	x=        flag.x|flag.pool_read
 	xu=       x|flag.pool_read_unlink
+	xuu=      xu|flag.x_unlink
 	xx=       x|flag.xx
 	xxu=      xu|flag.xx
+	xxuu=     xxu|flag.x_unlink
 	read_done=flag.pool_read|flag.pool_read_unlink
 
 class FILLSTYLE(IntEnum):

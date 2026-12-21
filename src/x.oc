@@ -99,6 +99,10 @@ importx "sprintf" sprintf
 importx "fseek" fseek
 ^importx "fread" fread 4
 importx "fclose" fclose
+importx "unlink" unlink
+importx "free" free
+importx "ftell" ftell
+importx "malloc" malloc
 
 importx "printf" printf
 
@@ -149,9 +153,8 @@ end
 import "error" error
 ^import "memalloc" memalloc 1
 ^import "f_open_mem" f_open_mem 2
+^import "f_open_mem_ex" f_open_mem_ex 2
 ^import "f_tell" f_tell 1
-^import "f_tell_errors" f_tell_errors 1
-^import "memalloc_errors" memalloc_errors 2
 
 function x_init(sd ?flags,sd path)
 	vstr err="swf started, x not closed"
@@ -178,13 +181,33 @@ function x_init(sd ?flags,sd path)
 
 			set globalx.twice (FALSE)
 		else #restore ,no parse, no log/alt
-			sd file;set file f_open_mem(b,"rb")
+			sd file;set file f_open_mem_ex(b,"rb") #b is still needed for unlink
 			call fseek(file,0,(SEEK_END))
-			set globalx.xend f_tell_errors(file)
+
+			set globalx.xend ftell(file)
+			if globalx.xend=-1
+				call fclose(file)
+				call free(b)
+				call error("ftell failed at x")
+			end
+
 			call fseek(file,0,(SEEK_SET))
-			set globalx.xmem memalloc_errors(globalx.xend,file)
+
+			set globalx.xmem malloc(globalx.xend)
+			if globalx.xmem=(NULL)
+				call fclose(file)
+				call free(b)
+				call error("malloc failed at x")
+			end
+
 			call fread(globalx.xmem,globalx.xend,1,file)
 			call fclose(file)
+			sd ?xun=flag_x_unlink
+			and xun flags
+			if xun!=0
+				call unlink(b) #the content is already in xmem
+			end
+			call free(b)
 			set globalx.xpointer globalx.xmem
 			add globalx.xend globalx.xpointer
 

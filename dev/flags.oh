@@ -29,7 +29,8 @@ const flag_splitter_n=0x100000
 const flag_splitter_r=0x200000
 const flag_no_metadata_version=0x400000
 const flag_compat_x_maxuint16=0x800000
-#                               ffFFff
+const flag_x_unlink=0x1000000                   #delete the .x file after it is read (with flag_x)
+#                     1ffFFff
 
 const flags_pool=flagpre_pool_write|flag_pool_read
 const flags_x=flagpre_x|flag_x

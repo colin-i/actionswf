@@ -404,9 +404,6 @@ function ainit()
 	return globalt.ainit_bool
 end
 
-importx "malloc" malloc
-importx "fclose" fclose
-
 import "action_error" action_error
 import "freereset" freereset   #..x with no args
 import "action_debug_free_macro" action_debug_free_macro
@@ -446,15 +443,6 @@ function memrealloc(sd mem,sd size)
 endfunction
 function memalloc(sd size)
 	callret memrealloc(0,size)
-endfunction
-function memalloc_errors(sd size,sd file)
-	sd mem
-	set mem malloc(size)
-	if mem!=(NULL)
-		return mem
-	end
-	call fclose(file)
-	return (NULL)
 endfunction
 
 #inits
