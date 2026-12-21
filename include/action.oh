@@ -79,6 +79,7 @@ const ActionBitXor=0x62        #OP
 const ActionBitLShift=0x63     #OP
 const ActionBitRShift=0x64     #OP
 const ActionBitURShift=0x65    #OP
+const ActionInstanceOf=0x54    #OP
 const ActionGreater=0x67       #OC
 const ActionPush=0x96
 	const ap_String=0

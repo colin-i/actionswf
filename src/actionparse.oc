@@ -25,8 +25,10 @@ char member_delims=".["
 #all of these are builtin from string/stdlib
 importx "strcspn" strcspn
 importx "strchr" strchr
+importx "memcmp" memcmp
 importx "memcpy" memcpy
 importx "memmove" memmove
+importx "memset" memset
 importx "sscanf" sscanf
 importx "strpbrk" strpbrk
 importx "malloc" malloc #builtin
@@ -142,6 +144,7 @@ const xor=Caret
 const shl=Lessthan
 const sar_shr=Greaterthan
 const ifElse_sign=Questionmark
+const instanceof_sign=0x01   #replaces the "instanceof" word, to be a one char operator
 #pointer
 function action_code_row(ss ac,ss ?a_block_detected)
 	callret action_code_row_ex(ac,a_block_detected,-1)
@@ -754,6 +757,7 @@ function action_parse_take_action(ss ?op,ss ac)
 		dec ac
 		if ac#=(or);set x (ActionOr);else;set x (ActionBitOr);endelse
 	elseif op=(xor);set x (ActionBitXor)
+	elseif op=(instanceof_sign);set x (ActionInstanceOf)
 	elseif op=(shl);set x (ActionBitLShift)
 	elseif op=(sar_shr)
 		sub ac 2  #here there is already >> test
@@ -812,11 +816,33 @@ function compat_words(ss pointer,sd pos)
 	set pos compat(pointer,pos," and ","&&")
 	#no "if not found": an earlier "or" must be seen too: b or c and d
 	set pos compat(pointer,pos," or ","||")
+	set pos compat_instanceof(pointer,pos)
 	#https://help.adobe.com/en_US/as3/learn/WSf00ab63af761f1702761490412937d6fc9b-7fda.html   && < ||
 	#AS2 follows the same ECMAScript rule, as do C, Java and JavaScript, the ECMA-262 grammar
 
 	return pos
 endfunction
+#newpos
+function compat_instanceof(ss pointer,sd pos)
+	ss p;set p pointer
+	ss last;set last pointer
+	add last pos
+	sub last 12   #strlen(" instanceof ")
+	while p<=^last
+		sd ?c;set c memcmp(p," instanceof ",12)
+		if c=0
+			inc p
+			set p# (instanceof_sign)
+			inc p
+			call memset(p,(Space),9)
+			dec p
+			sub p pointer
+			return p
+		end
+		inc p
+	end
+	return pos
+end
 #ffdec deprecated and/or when the value before is not a variable: "a" and b , f() or b , (a) and b
 #pointer is where the operator is expected
 function action_parse_word_operator(ss pointer)
@@ -835,6 +861,12 @@ function action_parse_word_operator(ss pointer)
 	if next!=pointer
 		set pointer# (Verticalbar)
 		set second# (Verticalbar)
+		ret
+	endif
+	setcall next str_expression_at_start(pointer,"instanceof")
+	if next!=pointer
+		set pointer# (instanceof_sign)
+		call memset(second,(Space),9)
 	endif
 endfunction
 #pointer

@@ -125,12 +125,6 @@ if (a == 0) { } else if (a == 1) { } else if (a == 2) { }
 c = a and !b;
 trace(a == "b" and c);
 
-//do-while
-a=1;do{a=a+1;trace(a);}while(a<5);
-a=1;do a=a+1;while(a<5);trace(a);
-a=1;do{trace(a);if(a>2){a=a+2;continue;}a=a+1;}while(a<6);
-a=1;do{if(a>2)break;a=a+1;}while(a<6);trace(a);
-
 //chained calls
 a.b(c).dd();
 a.b(c).d(e,f);
@@ -151,7 +145,26 @@ a.b(c).x.d(e).y.f(g);
 a.b(c).x.d().e=1;
 b=a.b(c).x.d();
 
+//do-while
+a=1;do{a=a+1;trace(a);}while(a<5);
+a=1;do a=a+1;while(a<5);trace(a);
+a=1;do{trace(a);if(a>2){a=a+2;continue;}a=a+1;}while(a<6);
+a=1;do{if(a>2)break;a=a+1;}while(a<6);trace(a);
+
 a.addEventListener("b", function(c) {});//inline function
+
+//instanceof
+x = a instanceof B;
+x = a.b[0] instanceof c.D;
+x = a() instanceof B;
+x = a.b(c).d() instanceof B;
+x = "a" instanceof String;
+x = (a) instanceof B;
+x = (a instanceof B) == false;
+x = a instanceof B and c instanceof D;
+if(a instanceof B || c){}
+x = a instanceof B ? c : d;
+trace(a instanceof B);
 
 //typeof
 x = typeof a;
