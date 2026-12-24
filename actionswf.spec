@@ -1,6 +1,6 @@
 
 Name: actionswf
-Version: 1.188
+Version: 1.189
 Release: 0%{?dist}
 License: GPLv3
 Summary: ActionSwf compiler
@@ -58,6 +58,37 @@ install_number=64 %make_install
 
 #-- CHANGELOG -----------------------------------------------------------------#
 %changelog
+* Thu Dec 24 2026 costin <costin.botescu@gmail.com> 1.189-0
+- "sync" (mail@flashixy.com)
+- "sync" (mail@flashixy.com)
+- 188 (mail@flashixy.com)
+- instanceof (costin.botescu@gmail.com)
+- flag_x_unlink (costin.botescu@gmail.com)
+- add at x.html (costin.botescu@gmail.com)
+- and/or in more places (costin.botescu@gmail.com)
+- inline functions (costin.botescu@gmail.com)
+- fix: and or (costin.botescu@gmail.com)
+- and or order (costin.botescu@gmail.com)
+- space else fixes. and for and/or. (costin.botescu@gmail.com)
+- "up" (costin.botescu@gmail.com)
+- c fixes (costin.botescu@gmail.com)
+- a*-b fix . and "a" + !b fix (costin.botescu@gmail.com)
+- try catch (costin.botescu@gmail.com)
+- "up" (costin.botescu@gmail.com)
+- typeof a (costin.botescu@gmail.com)
+- more niche cases (costin.botescu@gmail.com)
+- fix spaces (costin.botescu@gmail.com)
+- new ffdec rules (costin.botescu@gmail.com)
+- solver: variable (costin.botescu@gmail.com)
+- solve: u start end (costin.botescu@gmail.com)
+- "up" (costin.botescu@gmail.com)
+- argsmix (costin.botescu@gmail.com)
+- solve2: fork at Too many args (costin.botescu@gmail.com)
+- "up" (costin.botescu@gmail.com)
+- "up" (costin.botescu@gmail.com)
+- S calls/defs (costin.botescu@gmail.com)
+- fix first/second at solver2 (costin.botescu@gmail.com)
+
 * Mon Nov 23 2026 costin <costin.botescu@gmail.com> 1.187-0
 - "sync" (mail@flashixy.com)
 - chained calls, at solver keys,self,and many more (mail@flashixy.com)
