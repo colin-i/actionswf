@@ -29,10 +29,12 @@ jobs:
      cd ocompiler
      ver=`cat ./PKGBUILD | grep ^pkgver | grep -Po "(?<==).*"`
      rel=`cat ./PKGBUILD | grep ^pkgrel | grep -Po "(?<==).*"`
+     srctag=ocompiler-${ver}-${srcrel}
+     srcrel=`cat ./PKGBUILD | grep ^_rel_at_source | grep -Po "(?<==).*"`
      otag=ocompiler-${ver}-${rel}
      cd ../..
 
-     wget https://github.com/colin-i/o/releases/download/${otag}/${otag}-arch-x86_64.pkg.tar.zst
+     wget https://github.com/colin-i/o/releases/download/${srctag}/${otag}-arch-x86_64.pkg.tar.zst
      sed -e '/^SigLevel/d' -e '/^LocalFileSigLevel/d' -e '/^\[options\]/a SigLevel = Never' /etc/pacman.conf > /tmp/pacman-nosig.conf
      sudo pacman -U --config /tmp/pacman-nosig.conf --arch x86_64 --assume-installed lib32-glibc --noconfirm ${otag}-arch-x86_64.pkg.tar.zst
 
