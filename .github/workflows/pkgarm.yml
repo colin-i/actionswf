@@ -29,8 +29,8 @@ jobs:
      cd ocompiler
      ver=`cat ./PKGBUILD | grep ^pkgver | grep -Po "(?<==).*"`
      rel=`cat ./PKGBUILD | grep ^pkgrel | grep -Po "(?<==).*"`
-     srctag=ocompiler-${ver}-${srcrel}
      srcrel=`cat ./PKGBUILD | grep ^_rel_at_source | grep -Po "(?<==).*"`
+     srctag=ocompiler-${ver}-${srcrel}
      otag=ocompiler-${ver}-${rel}
      cd ../..
 
