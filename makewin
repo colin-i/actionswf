@@ -5,6 +5,7 @@ shift
 cd ./dev && \
 make && \
 cd .. && \
+mkdir -p actionswf && \
 if [ -z "${w1}" ]; then
 	cd src && \
 	./makewin${ver} $@ && \
@@ -12,16 +13,15 @@ if [ -z "${w1}" ]; then
 fi && if [ -z "${w2}" ]; then
 	cd ./oad && \
 	./mw${ver}${s} $@ && \
+	mv liboadbgdata.dll ../actionswf && \
 	cd ..
 fi && if [ -z "${w3}" ]; then
 	cd ./oaas && \
 	./mw && \
+	mv liboaas.dll ../actionswf && \
 	cd ..
 fi && if [ -z "${w4}" ]; then
-	mkdir actionswf && \
 	mv src/actionswf.dll actionswf && \
-	mv oad/liboadbgdata.dll actionswf && \
-	mv oaas/liboaas.dll actionswf && \
 	ln ${depend_dll_path}/libzlib1.dll actionswf && \
 	cd src && \
 	./makewin${ver} clean && \
