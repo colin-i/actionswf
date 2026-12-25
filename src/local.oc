@@ -75,7 +75,7 @@ const file_sz_off=4
 	#identifiers for swf
 	call identifiers_set(0);#font with id 0 isn't visible in the placements
 
-	char hd1={F,W,S,8,0,0,0,0}
+	char hd1={F,W,S,9,0,0,0,0}
 	call swf_mem_add(#hd1,8)
 
 	#rect
