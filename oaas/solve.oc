@@ -508,11 +508,11 @@ function solver7(ss value,ss before)
 		end
 		return (NULL)
 	end
-	char ord_string="ord"
-	set c strcmp(value,#ord_string)
+	char ord_string="ord"^
+	set c strncmp(value,#ord_string,\.ord_string)
 	if c=0
 		call sprintf(#globals.outvalue,"%c",(ord_char))
-		return #globals.outvalue
+		callret solver_end(value,\.ord_string)
 	end
 	set cursor pgdn_string_p()
 	set c strcmp(value,cursor)
