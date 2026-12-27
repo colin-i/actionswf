@@ -41,6 +41,7 @@ importx "strstr" strstr
 ^import "addChild_string_p" addChild_string_p
 ^import "attachMovie_string_get" attachMovie_string_get 1
 ^import "capslock_string_p" capslock_string_p
+^import "dynamic_string_p" dynamic_string_p
 ^import "getChildByName_string_p" getChildByName_string_p
 ^import "key_string_p" key_string_p
 ^import "new_string_p" new_string_p
@@ -260,7 +261,8 @@ function solver2(ss value,ss before,sdu ?startNr,sdu ?endNr)
 	set c strncmp(value,#vartype_string,\.vartype_string)
 	if c=0
 		#set globals.oneline (TRUE)
-		call sprintf(#globals.outvalue,"%cDynamic",(vartype_char))
+		ss z;set z dynamic_string_p()
+		call sprintf(#globals.outvalue,"%c%s",(vartype_char),z)
 		callret solver_end(value,\.vartype_string)
 	end
 	char evfunc_string="() -> Void should be Dynamic -> Void"^
@@ -505,6 +507,12 @@ function solver7(ss value,ss before)
 			callret solver7_on_full(value,z,(Onev_char))
 		end
 		return (NULL)
+	end
+	char ord_string="ord"
+	set c strcmp(value,#ord_string)
+	if c=0
+		call sprintf(#globals.outvalue,"%c",(ord_char))
+		return #globals.outvalue
 	end
 	set cursor pgdn_string_p()
 	set c strcmp(value,cursor)

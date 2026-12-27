@@ -67,6 +67,9 @@ a Main*/
 		k=Key.DELETEKEY;
 		k=Key.PGDN+Key.PGUP+Key.CAPSLOCK;
 
+		//F
+		var ord=ord('q');
+
 		//on
 		onMouseDown=function(){
 			trace('this is from on mouse down');
@@ -109,6 +112,8 @@ function ()()//3 e+e
 function dollar$_isok_at_as2(){//3 f+e
 function new//3
 function newq//3
+var ord_=ord('q');//3 F+s
+var ord_=ord('q');//3
 var _a;//3 gArray+s
 _alpha=_x;//3 h+s
 _alpha=x;//3

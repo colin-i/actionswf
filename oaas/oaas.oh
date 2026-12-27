@@ -65,6 +65,7 @@ const ntextfmt_char=T
 const nVar_char=nvar_char-a_low+A
 const onev_char=o_low
 const Onev_char=O
+const ord_char=F
 const oreplace_char=p_low
 const pgdn_char=d_low
 const pgup_char=u_low

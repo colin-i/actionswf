@@ -23,8 +23,9 @@ char out_string="Out"^
 char keydown_string="KeyDown"^
 #
 char attachMovie="attachMovie"^
-vstr getChildByName="getChildByName"
+vstr dynamic="Dynamic"
 vstr capslock="CAPSLOCK"
+vstr getChildByName="getChildByName"
 vstr graphics="graphics."
 vstr key="Key"
 vstr this="this"
@@ -36,7 +37,6 @@ vstr self="self"
 vstr single_s="%s"
 char snewtextformat="setNewTextFormat"
 vstr staged="stage."
-vstr var_translate_5="%s%s%s%s=new %s();"
 vstr zero="0"
 
 importx "atoi" atoi
@@ -82,6 +82,7 @@ import "object_make" object_make
 ^import "strip" strip 3
 import "to_upper" to_upper
 ^import "translate_leftright_full" translate_leftright_full 7
+^import "is_varchar" is_varchar 1
 import "translated" translated
 import "var_advance" var_advance
 
@@ -140,6 +141,9 @@ end
 function capslock_string_p()
 	return globalt.capslock
 end
+function dynamic_string_p()
+	return globalt.dynamic
+end
 function getChildByName_string_p()
 	return globalt.getChildByName
 end
@@ -179,6 +183,7 @@ end
 #d	[]
 #eE	() also (, ,, ,( () for ename
 #f	function newOther
+#F	ord('a')
 #g	;
 #h	alpha=;
 #i	getChildByName/addChild
@@ -250,6 +255,15 @@ function translate_two(ss start,ss in)
 		end
 	elseif chr=(func_char)#f
 		set cursor translate_function(start)
+		if cursor!=start
+			inc oa
+			set cursor translate_two_switch(oa,cursor)
+			if cursor!=oa
+				return cursor
+			end
+		end
+	elseif chr=(ord_char)#F
+		set cursor translate_ord(start)
 		if cursor!=start
 			inc oa
 			set cursor translate_two_switch(oa,cursor)
@@ -484,6 +498,10 @@ set cursor translate_function(mem)
 if cursor=mem
 
 call strcpy(mem,start)
+set cursor translate_ord(mem)
+if cursor=mem
+
+call strcpy(mem,start)
 set cursor translate_alpha(mem)
 if cursor=mem
 
@@ -549,7 +567,7 @@ if cursor=mem
 call strcpy(mem,start)
 set cursor translate_new(mem) #conflicts: all
 
-end;end;end;end;end;end;end;end;end;end;end;end;end;end;end;end;end;end;end
+end;end;end;end;end;end;end;end;end;end;end;end;end;end;end;end;end;end;end;end
 
 		call free(mem)
 		if cursor!=mem;return cursor;end
@@ -951,6 +969,89 @@ function translate_function(ss indents)
 					call translated("FunctionMorph")
 					return globalt.a_page_switch
 				end
+			end
+		end
+	end
+	return indents
+end
+
+function translate_ord(ss indents)
+	ss cursor;set cursor indents
+	ss out;set out globalt.a_page_switch
+	sd ?size;set size (a_page_size)
+	whiletrue
+		sd ?len
+		ss pointer
+		set pointer strstr(cursor,"ord(")
+		if pointer=(NULL)
+			if size<(a_page_size)
+				set len snprintf(out,size,globalt.single_s,cursor)
+				if len>=0
+					if len<size
+						call translated("Ord")
+						return globalt.a_page_switch
+					end
+				end
+			end
+			return indents
+		end
+		if pointer!=indents
+			ss ?ok=TRUE
+			ss ?ch
+			ss arg
+			whiletrue
+				ss prev;set prev pointer
+				dec prev
+				set prev is_varchar(prev)
+				if prev=pointer
+					set ok (FALSE)
+					break
+				end
+				if prev#=(Period)
+					set ok (FALSE)
+					break
+				end
+				set arg pointer
+				add arg 4
+				if arg#!=(Singlequote)
+					set ok (FALSE)
+					break
+				end
+				inc arg
+				set ch arg#
+				inc arg
+				if arg#!=(Singlequote)
+					set ok (FALSE)
+					break
+				end
+				inc arg
+				if arg#!=(Closeparenthesis)
+					set ok (FALSE)
+					break
+				end
+				inc arg
+				break
+			end
+			if ok=(TRUE)
+				svu ?n
+				set n pointer
+				sub n cursor
+				if n>=^size
+					return indents
+				end
+				call memcpy(out,cursor,n)
+				add out n
+				sub size n
+				set len snprintf(out,size,"'%c'.charCodeAt(0)",ch)
+				if len>0
+					if len<size
+						add out len
+						sub size len
+						set cursor arg
+						continue
+					end
+				end
+				return indents
 			end
 		end
 	end
@@ -1719,7 +1820,7 @@ function translate_label(ss indents)
 					set size object_make(indents,name,cursor,txt,#buffer,(a_page_size))
 				else
 					#the cut for indentation can be on the first char of the target, it is restored after printing
-					set len snprintf(buffer,(a_page_size),globalt.var_translate_5,indents,decl,p_first,target,txt)
+					set len snprintf(buffer,(a_page_size),"%s%s%s%s=new %s();",indents,decl,p_first,target,txt)
 					set varname# p_first#
 					set size 0
 					if len>0
@@ -1928,10 +2029,10 @@ function translate_var_simple(ss indents,ss ?type)
 			vstr createtype="flash.display.Sprite"
 			if pointer=(NULL)
 				!xor len len ## o problem
-				set cursor translate_leftright_full(globalt.var_translate,indents,#globalt.blank,cls,createtype,globalt.a_page_switch,#len)
+				set cursor translate_leftright_full("%s%svar %s:Dynamic=new %s();",indents,#globalt.blank,cls,createtype,globalt.a_page_switch,#len)
 				set varname cls
 			else
-				set len snprintf(globalt.a_page_switch,(a_page_size),globalt.var_translate_5,indents,decl,p_first,pointer,createtype)
+				set len snprintf(globalt.a_page_switch,(a_page_size),"%s%s%s%s:%s=new %s();",indents,decl,p_first,pointer,globalt.dynamic,createtype)
 				set cursor #globalt.blank
 				if len>0
 					if len<(a_page_size)
