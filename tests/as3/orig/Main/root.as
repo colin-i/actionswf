@@ -85,6 +85,12 @@ a Main*/
 		//z
 		var so_keys=SharedObject.getLocal('keys');
 
+		//U
+		so_keys.data['x']=1;
+		so_keys['test']=1;
+		shape2['test']=1;
+		SharedObject.getLocal('keys')['test']=1;
+
 		//3!!as2 only
 		trace('only in as2');//3!!
 		trace('only in as2, one line');//3!
@@ -151,6 +157,7 @@ setNewTextFormat(_q)//3T+s
 setNewTextFormat(q)//3
 _q=new Array(q,w,2);//3 u+s
 _q=new Array(q,w,2);//3 u13 14+s
+a da da_//3 U+s
 q=new Array(q,w,2);//3
 attachMovie('q','_p',d);//3 v+s
 create('_p',d);//3 V+s

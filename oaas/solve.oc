@@ -167,10 +167,36 @@ function solver2(ss value,ss before,sdu ?startNr,sdu ?endNr)
 		call sprintf(#globals.outvalue,"%c",(arracc_char))
 		return #globals.outvalue
 	end
+	char arracc_any_string="Array access is not allowed on "^
+	set c strncmp(value,#arracc_any_string,\.arracc_any_string)
+	if c=0
+		add value \.arracc_any_string
+		call var_advance(value,#value)
+		whiletrue
+			if value#!=(Period)
+				break
+			end
+			inc value
+			call var_advance(value,#value)
+		end
+		if value#=(Nullchar)
+			set globals.firstline (TRUE)
+			call sprintf(#globals.outvalue,"%c",(untyped_char))
+			return #globals.outvalue
+		end
+		return (NULL)
+	end
 	set c strcmp(value,#globals.bool_str_string)
 	if c=0
 		set globals.secondline (TRUE) #it is not erroring but if that will happen will catch
 		call sprintf(#globals.outvalue,"%c",(compare_null_char))
+		return #globals.outvalue
+	end
+	char this_string="Cannot access this from a static function"
+	set c strcmp(value,#this_string) #with null to setFlag/return
+	if c=0
+		#set globals.oneline (TRUE)
+		call sprintf(#globals.outvalue,"%c%c",(search_char),(this_char))
 		return #globals.outvalue
 	end
 	char class_string="Class<"^
@@ -186,13 +212,6 @@ function solver2(ss value,ss before,sdu ?startNr,sdu ?endNr)
 			return #globals.outvalue
 		end
 		return (NULL)
-	end
-	char this_string="Cannot access this from a static function"
-	set c strcmp(value,#this_string) #with null to setFlag/return
-	if c=0
-		#set globals.oneline (TRUE)
-		call sprintf(#globals.outvalue,"%c%c",(search_char),(this_char))
-		return #globals.outvalue
 	end
 	char compare_string="Int should be Bool" #with null to setFlag/return
 	set c strcmp(value,#compare_string)
@@ -243,6 +262,13 @@ function solver2(ss value,ss before,sdu ?startNr,sdu ?endNr)
 		#set globals.oneline (TRUE)
 		call sprintf(#globals.outvalue,"%c",(align_char))
 		callret solver_end(value,\.align_string)
+	end
+	char strint_string="String should be Int"^
+	set c strncmp(value,#strint_string,\.strint_string)
+	if c=0
+		set globals.firstline (TRUE)
+		call sprintf(#globals.outvalue,"%c",(untyped_char))
+		callret solver_end(value,\.strint_string)
 	end
 	char arrconstr_string="Too many arguments"^
 	set c strncmp(value,#arrconstr_string,\.arrconstr_string)

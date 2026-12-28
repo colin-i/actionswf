@@ -28,8 +28,8 @@ import "untranslated" untranslated
 #- --        -       u-- yz
 
 #              -      --
-#    --    -   -   -- --
-#    EF    K       ST VW
+#    --    -   -   -----
+#    EF    K       STUVW
 #              O      VW
 #              O
 
@@ -397,6 +397,7 @@ Stage
 Static
 Text
 TextFormat
+Untyped
 Var
 VarNamed
 VarAttach

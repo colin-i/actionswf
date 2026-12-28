@@ -46,6 +46,7 @@ Const E=0x45
 Const K=0x4B
 Const O=0x4F
 Const T=0x54
+Const U=0x55
 const alpha_char=h_low
 const align_char=j_low
 const arracc_char=d_low
@@ -74,6 +75,7 @@ const remmc_char=q_low
 const search_char=s_low
 const text_char=t_low
 const this_char=t_low
+const untyped_char=U
 const Var_char=var_char-a_low+A
 const vartype_char=g_low
 
