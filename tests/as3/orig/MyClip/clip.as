@@ -61,7 +61,6 @@
 
 		// a 1/5 margin
 		createTextField('label',1,0,16, 120, 48);
-		label.text = 'Click';
 		label.selectable = false;
 
 		//3d label
@@ -106,6 +105,8 @@
 		//u
 		function simpletest(a){}
 		simpletest(1,2);
+
+		label.text = 'Click';
 	}
 	//3x
 	var c=%u;

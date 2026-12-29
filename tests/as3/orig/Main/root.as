@@ -87,9 +87,16 @@ a Main*/
 
 		//U
 		so_keys.data['x']=1;
-		so_keys['test']=1;
-		shape2['test']=1;
-		SharedObject.getLocal('keys')['test']=1;
+		var err=new flash.errors.Error('test');
+		err['test']=1;
+
+		//se
+		createEmptyMovieClip('se_mc',getNextHighestDepth());
+		var se_sel;
+		se_mc.onRelease=function(){//3o+e
+			this.x=0;//3se
+			se_sel=this;//3se
+		}//3);
 
 		//3!!as2 only
 		trace('only in as2');//3!!
