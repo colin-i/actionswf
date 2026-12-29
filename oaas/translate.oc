@@ -1747,12 +1747,12 @@ function translate_search_base(ss start,sw ptypes)
 	call search_replace(4,#start,cursor,ptypes,"Stage.h","stage.stageH")
 	call search_replace(8,#start,cursor,ptypes,globalt.this,globalt.stage)
 	call search_replace(0x10,#start,cursor,ptypes,globalt.key,"flash.ui.Keyboard")
-	call search_replace(0x400,#start,cursor,ptypes,"flash.ui.Keyboard.getCode()","e.keyCode")
 	call search_replace(0x20,#start,cursor,ptypes,globalt.pgdn,"PAGE_DOWN")
 	call search_replace(0x40,#start,cursor,ptypes,globalt.pgup,"PAGE_UP")
 	call search_replace(0x80,#start,cursor,ptypes,globalt.capslock,"CAPS_LOCK")
 	call search_replace(0x100,#start,cursor,ptypes,globalt.this,globalt.self)
 	call search_replace(0x200,#start,cursor,ptypes,globalt.this,"e.currentTarget")
+	call search_replace(0x400,#start,cursor,ptypes,"flash.ui.Keyboard.getCode()","e.keyCode")
 	return start
 end
 
