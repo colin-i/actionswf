@@ -435,6 +435,12 @@ function solver7(ss value,ss before)
 		call sprintf(#globals.outvalue,"%c",(childcast_char))
 		return #globals.outvalue
 	end
+	char getcode_string="getCode"^
+	set c strncmp(value,#getcode_string,\.getcode_string)
+	if c=0
+		call sprintf(#globals.outvalue,"%c%c",(search_char),(getcode_char))
+		callret solver_end(value,\.getcode_string)
+	end
 	set cursor key_string_p()
 	set c strcmp(value,cursor)
 	if c=0

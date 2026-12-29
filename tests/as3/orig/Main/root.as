@@ -98,6 +98,12 @@ a Main*/
 			se_sel=this;//3se
 		}//3);
 
+		//sg
+		function sg_kd(){
+			var code=Key.getCode();
+		}
+		onKeyDown=sg_kd;
+
 		//3!!as2 only
 		trace('only in as2');//3!!
 		trace('only in as2, one line');//3!

@@ -59,6 +59,7 @@ const delete_char=y_low
 const evfunc_char=e_low
 const Evfunc_char=E
 const fill_char=l_low
+const getcode_char=g_low
 const insert_char=z_low
 const key_char=k_low
 const new_char=n_low
