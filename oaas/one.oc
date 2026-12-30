@@ -20,12 +20,12 @@ import "translated" translated
 ^import "translate_buffer" translate_buffer
 import "untranslated" untranslated
 
-#a -d        m       -vw --
+#a -d  -     m       -vw --
 #a--d-f- -  -- -- -- ---
 # -c---g- ---------------
 # b-def-hijklmnopqrstuvwx
 #-b--e-g -  lm op rs uvw
-#- --        -       u-- yz
+#- --  g     -       u-- yz
 
 #              -      --
 #    --    -   -   -----
@@ -378,6 +378,7 @@ Fill
 Function
 FunctionMorph
 Give
+GiveIndexed
 Import
 Insert
 New

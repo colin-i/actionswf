@@ -190,7 +190,7 @@ end
 #eE	() also (, ,, ,( () for ename
 #f	function newOther
 #F	ord('a')
-#g	;
+#g	; or (arg,args)
 #h	alpha=;
 #i	getChildByName/addChild
 #kK	(unimportant) or (!unimportant)
