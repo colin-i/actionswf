@@ -25,6 +25,7 @@ char keydown_string="KeyDown"^
 char attachMovie="attachMovie"^
 vstr dynamic="Dynamic"
 vstr capslock="CAPSLOCK"
+char clear_string="clear"^
 vstr getChildByName="getChildByName"
 vstr graphics="graphics."
 vstr key="Key"
@@ -140,6 +141,10 @@ function attachMovie_string_get(ss z)
 end
 function capslock_string_p()
 	return globalt.capslock
+end
+function clear_string_get(ss z)
+	set z# \globalt.clear_string
+	return #globalt.clear_string
 end
 function dynamic_string_p()
 	return globalt.dynamic
@@ -520,6 +525,10 @@ set cursor translate_childcast(mem)
 if cursor=mem
 
 call strcpy(mem,start)
+set cursor translate_rect(mem,#globalt.blank) #conflict: translate_fill
+if cursor=#globalt.blank
+
+call strcpy(mem,start)
 set cursor translate_fill(mem,#globalt.blank)
 if cursor=#globalt.blank
 
@@ -538,10 +547,6 @@ if cursor=#globalt.blank
 call strcpy(mem,start)
 set cursor translate_remmc(mem)
 if cursor=mem
-
-call strcpy(mem,start)
-set cursor translate_rect(mem,#globalt.blank)
-if cursor=#globalt.blank
 
 call strcpy(mem,start)
 set cursor translate_srch_all(mem)
@@ -1215,6 +1220,18 @@ function translate_fill(ss indents,ss name)
 				sd ?c
 				char line="lineS"^
 				set c strncmp(cursor,#line,\.line) #too many conflicts at //3, and is safer
+				if c!=0
+					char lineto="lineT"^
+					set c strncmp(cursor,#lineto,\.lineto)
+				end
+				if c!=0
+					char curve="curveT"^
+					set c strncmp(cursor,#curve,\.curve)
+				end
+				if c!=0
+					char clear="clear"^
+					set c strncmp(cursor,#clear,\.clear)
+				end
 				if c!=0
 					char move="moveT"^
 					set c strncmp(cursor,#move,\.move)

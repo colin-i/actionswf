@@ -6,7 +6,7 @@ if [ "${platform}" = win ]; then
 fi
 diff ${f} dest || {
 	if [ -z "${interact}" ]; then
-		if [ -n "$diff_ok" ]; then exit 0; fi
+		if [ -n "$diff_ok" ]; then echo diff expected; exit 0; fi
 		exit 1
 	fi
 	read

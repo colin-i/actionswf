@@ -8,6 +8,21 @@ a Main*/
 
 		var texture=flash.display.BitmapData.loadBitmap('My_BitmapData');
 		createEmptyMovieClip('text',getNextHighestDepth());//3  V flash.display.Shape
+
+		//lineTo simplu
+		text.lineStyle(1, 0);
+		text.moveTo(0, 0);
+		text.lineTo(10, 20);
+
+		//lineTo cu expresii, ca în ep25b
+		var lx=10;
+		var ly=20;
+		text.lineTo(lx-1, ly);
+
+		//curveTo și clear
+		text.curveTo(30, 0, 20, 10);
+		text.clear();
+
 		var matrix=new flash.geom.Matrix();
 		text.beginBitmapFill(texture,matrix,true);
 		text.lineTo(120, 0);text.lineTo(120, 80);text.lineTo(0, 80);
