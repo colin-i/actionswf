@@ -77,7 +77,7 @@ if lib:
 		lib.solve1.argtypes = [ctypes.c_char_p]; lib.solve1.restype = ctypes.c_char_p
 		lib.solve2.argtypes = [ctypes.c_char_p,ctypes.c_char_p,ctypes.c_uint,ctypes.c_uint]; lib.solve2.restype = ctypes.c_char_p #,ctypes.c_char_p
 		lib.solve4.argtypes = [ctypes.c_char_p]; lib.solve4.restype = ctypes.c_char_p
-		lib.solve7.argtypes = [ctypes.c_char_p,ctypes.c_char_p]; lib.solve7.restype = ctypes.c_char_p
+		lib.solve7.argtypes = [ctypes.c_char_p,ctypes.c_char_p,ctypes.c_char_p]; lib.solve7.restype = ctypes.c_char_p
 
 		lib.dualmode.restype = ctypes.c_char
 		lib.singlemode.restype = ctypes.c_char
@@ -875,7 +875,7 @@ if not os.environ.get('skip_comp'):
 											if line<len(lines): #Unexpected <end of file> is line==len(lines)
 												if kind==7:
 													hx_linestr = dest_lines(fullfilename)[line].rstrip(terminations)
-													solved = lib.solve7(value.encode(),hx_linestr[positionEnd["character"]:].encode())
+													solved = lib.solve7(value.encode(),hx_linestr[positionEnd["character"]:].encode(),hx_linestr.encode())
 												elif kind==4:
 													solved = lib.solve4(value.encode())
 												elif kind==2:

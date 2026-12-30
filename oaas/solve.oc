@@ -329,7 +329,7 @@ function solver4(ss value)
 	end
 	return (NULL)
 end
-function solver7(ss value,ss before)
+function solver7(ss value,ss before,ss linestr)
 	sd ?c
 	if value#=(usc_pref)
 		inc value
@@ -476,10 +476,14 @@ function solver7(ss value,ss before)
 			set c strncmp(value,#rect_string,\.rect_string)
 			if c=0
 				char lineto_string="lineTo"
-				ss probe;set probe strstr(before,#lineto_string)
+				ss probe;set probe strstr(linestr,#lineto_string)
 				if probe!=(NULL)
 					add probe \.lineto_string-1
 					set probe strstr(probe,#lineto_string)
+					if probe!=(NULL)
+						add probe \.lineto_string-1
+						set probe strstr(probe,#lineto_string)
+					end
 				end
 				if probe!=(NULL)
 					set globals.stored_char (rect_char)

@@ -55,6 +55,21 @@ function spcfull(ss a)
 		end
 	end
 end
+function spcfullback(ss start,ss a)
+	whiletrue
+		if a=start
+			return a
+		end
+		dec a
+		if a#=(Space)
+			continue
+		end
+		if a#!=(HorizontalTab)
+			inc a
+			return a
+		end
+	end
+end
 function spcfullafters(ss a)
 	#set c# spcfull(c#) #this is here because when stopping at first char is same as when stopping at nullchar
 	#	and that is telling, for example, at class, to write first arg and ignore second arg
@@ -88,7 +103,7 @@ function spcfullafters_keep(ss a) #same , but return a at null
 		end
 	end
 end
-function spcfullback(ss start,ss right)
+function spcfullbefors_keep(ss start,ss right)
 	ss left
 	set left right
 	whiletrue

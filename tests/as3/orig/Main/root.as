@@ -119,6 +119,10 @@ a Main*/
 		}
 		onKeyDown=sg_kd;
 
+		//r offset
+		text.moveTo(10,20);
+		text.lineTo(50,20);text.lineTo(50,60);text.lineTo(10,60);
+
 		//3!!as2 only
 		trace('only in as2');//3!!
 		trace('only in as2, one line');//3!
@@ -149,6 +153,8 @@ function newq//3
 var ord_=ord('q');//3 F+s
 var ord_=ord('q');//3
 var _a;//3 gArray+s
+function g_arg( b, mc ){//3gDynamic 2
+function g_arg( b, mc ){//3gArray 2
 _alpha=_x;//3 h+s
 _alpha=x;//3
 	z.getChildByName('a')._x//3 i+s

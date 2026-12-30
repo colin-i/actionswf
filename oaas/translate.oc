@@ -76,9 +76,10 @@ import "object_make" object_make
 ^import "semicolafter" semicolafter 1
 ^import "semicolon" semicolon 1
 ^import "spcfull" spcfull 1
+^import "spcfullback" spcfullback 2
 ^import "spcfullafters" spcfullafters 1
 ^import "spcfullafters_keep" spcfullafters_keep 1
-^import "spcfullback" spcfullback 2
+^import "spcfullbefors_keep" spcfullbefors_keep 2
 ^import "memchr_reverse" memchr_reverse 3
 ^import "strip" strip 3
 import "to_upper" to_upper
@@ -1074,22 +1075,94 @@ function translate_ord(ss indents)
 end
 
 function translate_give(ss indents,ss name) #cannot postpone when no error
+	ss type_suffix="<Dynamic>"
+	char arr="Array"
+	sd ?c
+	sd ?len
+	ss index_ptr
+	set index_ptr spcfullafters(name)
+	if index_ptr!=name
+		ss name_end;set name_end index_ptr
+		set index_ptr spcfull(index_ptr)
+		ss ?rem;set rem name_end#
+		set name_end# (Nullchar)
+
+		sd ?arg_index
+		set arg_index atoi(index_ptr)
+		if arg_index>0
+			ss open
+			set open pareoafter(indents)
+			if open!=indents
+				ss close
+				set close parecon(open)
+				if close!=open
+					ss arg
+					set arg spcfull(open)
+					ss keep1
+					set keep1 close#
+					set close# (Nullchar)
+					whiletrue
+						if arg_index<=1
+							break
+						end
+						ss comma1
+						set comma1 commaon(arg)
+						if comma1=arg
+							set arg (NULL)
+							break
+						end
+						set arg comma1
+						inc arg
+						set arg spcfull(arg)
+						dec arg_index
+					end
+					if arg!=(NULL)
+						ss comma2
+						set comma2 commaon(arg)
+
+						ss arg_end
+						if comma2!=arg
+							set arg_end comma2
+						else
+							set arg_end close
+						end
+						set arg_end spcfullback(arg,arg_end)
+						if arg_end!=arg
+							ss keep2
+							set close# keep1
+							set keep2 arg_end#
+							set arg_end# (Nullchar)
+							set c strcmp(name,#arr,\.arr)
+							if c!=0
+								set type_suffix #globalt.blank
+							end
+							inc arg_end
+							set len snprintf(globalt.a_page_switch,(a_page_size),"%s:%s%s%c%s",indents,name,type_suffix,keep2,arg_end)
+							if len>0
+								if len<(a_page_size)
+									#set name_end# rem
+									call translated("GiveIndexed")
+									return globalt.a_page_switch
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+		set name_end# rem
+		return name
+	end
 	ss cursor
 	set cursor semicolon(indents)
 	if cursor!=indents
 		set cursor# (Nullchar)
 		inc cursor
-		char ar="Array"
-		sd ?c
-		set c strcmp(name,#ar,\.ar)
-		sd ?len
-		ss type
-		if c=0
-			set type "<Dynamic>"
-		else
-			set type #globalt.blank
+		set c strcmp(name,#arr,\.arr)
+		if c!=0
+			set type_suffix #globalt.blank
 		end
-		set len snprintf(globalt.a_page_switch,(a_page_size),"%s:%s%s%c%s",indents,name,type,(Semicolon),cursor)
+		set len snprintf(globalt.a_page_switch,(a_page_size),"%s:%s%s%c%s",indents,name,type_suffix,(Semicolon),cursor)
 		if len>0
 			if len<(a_page_size)
 				call translated("Give")
@@ -1279,7 +1352,7 @@ function translate_bitmap(ss start,ss value)
 				ss texture
 				char remind={0,0};vstr reminder^remind
 				if cursor!=start
-					set texture spcfullback(start,cursor)
+					set texture spcfullbefors_keep(start,cursor)
 					if texture=cursor
 						return value
 					end
@@ -1531,6 +1604,24 @@ function translate_remmc(ss indents)
 	return indents
 end
 
+function translate_rect_dim(ss buf,sd ?buf_size,ss dim,ss origin,ss close_p,ss suffix)
+	set origin spcfull(origin)
+	sd ?c;set c strcmp(origin,globalt.zero)
+	if c=0
+		return dim
+	end
+	if close_p!=(NULL)
+		set close_p# (Nullchar)
+	end
+	sd ?len;set len snprintf(buf,buf_size,"%s-(%s)%s",dim,origin,suffix)
+	if len>0
+		if len<buf_size
+			return buf
+		end
+	end
+	return (NULL)
+end
+
 function translate_rect(ss indents,ss name)
 	ss cursor;set cursor spcfull(indents)
 	if name#=(Nullchar)
@@ -1581,16 +1672,28 @@ function translate_rect(ss indents,ss name)
 									set y_end# (Nullchar)
 									set width_end# (Nullchar)
 									set height_end# (Nullchar)
-									sd ?len
-									if name#=(Nullchar)
-										set len snprintf(globalt.a_page_switch,(a_page_size),"%s%sdrawRect%s%s,%s%s%s",indents,globalt.graphics,x,y,width,height,cursor)
-									else
-										set len snprintf(globalt.a_page_switch,(a_page_size),"%s%s.%sdrawRect%s%s,%s%s%s",indents,name,globalt.graphics,x,y,width,height,cursor)
-									end
-									if len>0
-										if len<(a_page_size)
-											call translated("Rect")
-											return globalt.a_page_switch
+									charx wbuf#256
+									charx hbuf#256
+									ss x_comma;set x_comma x_end;dec x_comma;set x_comma# (Nullchar)
+									ss x_val;set x_val x;inc x_val
+									ss w_out;set w_out translate_rect_dim(#wbuf,256,width,x_val,(NULL),#globalt.blank)
+									set x_comma# (Comma)
+									if w_out!=(NULL)
+										dec height_end
+										ss h_out;set h_out translate_rect_dim(#hbuf,256,height,y,height_end,")")
+										if h_out!=(NULL)
+											sd ?len
+											if name#=(Nullchar)
+												set len snprintf(globalt.a_page_switch,(a_page_size),"%s%sdrawRect%s%s,%s%s%s",indents,globalt.graphics,x,y,w_out,h_out,cursor)
+											else
+												set len snprintf(globalt.a_page_switch,(a_page_size),"%s%s.%sdrawRect%s%s,%s%s%s",indents,name,globalt.graphics,x,y,w_out,h_out,cursor)
+											end
+											if len>0
+												if len<(a_page_size)
+													call translated("Rect")
+													return globalt.a_page_switch
+												end
+											end
 										end
 									end
 								end
@@ -2065,7 +2168,7 @@ function translate_var_simple(ss indents,ss ?type)
 			set pointer translate_var_target(afterindents,atarguments,#decl,#varname,p_first,#parent)
 			set store afterindents#;set afterindents# (Nullchar)
 			# DisplayObjectContainer will be with problems at html5, it's constructor is private, and claude says maybe will also break at flash runtime
-			vstr createtype="flash.display.Sprite"
+			vstr createtype="flash.display.MovieClip"
 			if pointer=(NULL)
 				!xor len len ## o problem
 				set cursor translate_leftright_full("%s%svar %s:Dynamic=new %s();",indents,#globalt.blank,cls,createtype,globalt.a_page_switch,#len)
