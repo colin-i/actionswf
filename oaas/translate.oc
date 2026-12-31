@@ -198,7 +198,7 @@ end
 #j	=''
 #m	all spcback= loadBitmap()
 #n	new. after indents
-#T	setNewTextFormat()
+#N	setNewTextFormat()
 #oO	onPATTERN=; onPATTERN(
 #p	public     Object(
 #q	removeMovieClip
