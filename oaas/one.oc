@@ -28,8 +28,8 @@ import "untranslated" untranslated
 #- --  g     -       u-- yz
 
 #A             -      --
-#A   --    -  -    -----
-#    EF    K  N    STUVW
+#A   --    -  -   ------
+#    EF    K  N   RSTUVW
 #-             O      VW
 #-             O
 
@@ -405,6 +405,7 @@ OptArg
 Ord
 Public
 Rect
+ReflectSetField
 RemMC
 Search
 SearchAll

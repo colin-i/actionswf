@@ -183,15 +183,16 @@ _//3 p+s
 var _z=new Object(//3 pq+s
 line(_width,_y);line(_width,_height);line(_x,_height);//3 r q+s
 lineTo(width,y);lineTo(width,height);lineTo(x,height);//3
+ _a[b]=c;//3 R+s
 _x()//3 s+e
 this._y()//3 s_t+e
 this._x//3
-(this,self,this,variable,this)(this)(getNextHighestDepth()){//3S+S
+(this,self,this,variable,this)(this)(getNextHighestDepth()){//3 S+S
 (self,,self,,self)(self){//3
 create('q',n,_x,_ythis,_width,_height);//3 t+ss
-var a=createTextField('label'+2,1,1,16,120,48);//3t
+var a=createTextField('label'+2,1,1,16,120,48);//3 t
 createTextField('label',1,0,16, 120, 48);//3
-a.createTextField('b',1,1,16,120,48);//3T
+a.createTextField('b',1,1,16,120,48);//3 T
 _q=new Array(q,w,2);//3 u+s
 _q=new Array(q,w,2);//3 u13 14+s
 a da da_//3 U+s

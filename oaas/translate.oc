@@ -203,6 +203,7 @@ end
 #p	public     Object(
 #q	removeMovieClip
 #r	.( (,),)(,
+#R	same as d plus =;
 #s	_ and more
 #S	... ,self, ...
 #t	'',,,,)
@@ -402,6 +403,15 @@ function translate_two(ss start,ss in)
 		if cursor!=oa
 			return cursor
 		end
+	elseif chr=(R)
+		set cursor translate_reflect_setfield(start)
+		if cursor!=start
+			inc oa
+			set cursor translate_two_switch(oa,cursor)
+			if cursor!=oa
+				return cursor
+			end
+		end
 	elseif chr=(search_char)#s
 		inc oa
 		set cursor translate_srch(start,oa)
@@ -516,7 +526,7 @@ set cursor translate_buttonmode(mem,(NULL))
 if cursor=mem
 
 call strcpy(mem,start)
-set cursor translate_childbyname(mem)
+set cursor translate_childbyname(mem) # or translate_reflect_setfield
 if cursor=mem
 
 call strcpy(mem,start)
@@ -536,7 +546,7 @@ set cursor translate_childcast(mem)
 if cursor=mem
 
 call strcpy(mem,start)
-set cursor translate_rect(mem,#globalt.blank) #conflict: translate_fill
+set cursor translate_rect(mem,#globalt.blank) #conflicts: translate_fill
 if cursor=#globalt.blank
 
 call strcpy(mem,start)
@@ -544,7 +554,7 @@ set cursor translate_fill(mem,#globalt.blank)
 if cursor=#globalt.blank
 
 call strcpy(mem,start)
-set cursor translate_eparam(mem) #conflict: translate_fill
+set cursor translate_eparam(mem) #conflicts: translate_fill
 if cursor=mem
 
 call strcpy(mem,start)
@@ -1715,6 +1725,40 @@ function translate_rect(ss indents,ss name)
 		end
 	end
 	return name
+end
+
+function translate_reflect_setfield(ss start)
+	ss cursor;set cursor spcfull(start)
+	ss pointer;set pointer bracketoon(cursor)
+	if pointer!=cursor
+		set pointer# (Nullchar)
+		inc pointer
+		ss address;set address bracketcon(pointer)
+		if address!=pointer
+			set address# (Nullchar)
+			inc address
+			ss value;set value equalafter(address)
+			if value!=address
+				ss end;set end semicolon(value)
+				if end!=value
+					set end# (Nullchar)
+					ss ?rem
+					set rem cursor#
+					set cursor# (Nullchar)
+					inc cursor
+					sd ?len
+					set len snprintf(globalt.a_page_switch,(a_page_size),"%sReflect.setField(%c%s,%s,%s);",start,rem,cursor,pointer,value)
+					if len>0
+						if len<(a_page_size)
+							call translated("ReflectSetField")
+							return globalt.a_page_switch
+						end
+					end
+				end
+			end
+		end
+	end
+	return start
 end
 
 function translate_srch(ss start,ss oa)
