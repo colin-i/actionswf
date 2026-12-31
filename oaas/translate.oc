@@ -198,6 +198,7 @@ end
 #j	=''
 #m	all spcback= loadBitmap()
 #n	new. after indents
+#T	setNewTextFormat()
 #oO	onPATTERN=; onPATTERN(
 #p	public     Object(
 #q	removeMovieClip
@@ -205,7 +206,7 @@ end
 #s	_ and more
 #S	... ,self, ...
 #t	'',,,,)
-#T	setNewTextFormat()
+#T	like t plus parent.name=name;
 #u	=new Array(...) and one func arg
 #U	ca new
 #vwVW	''''   ;=;=; ...
@@ -355,6 +356,15 @@ function translate_two(ss start,ss in)
 				return cursor
 			end
 		end
+	elseif chr=(ntextfmt_char)#N
+		set cursor translate_newtextformat(start)
+		if cursor!=start
+			inc oa
+			set cursor translate_two_switch(oa,cursor)
+			if cursor!=oa
+				return cursor
+			end
+		end
 	elseif chr=(onev_char)#o
 		set pointer translate_two_switchBefore_orZero(#oa)
 		set cursor translate_oneve(start,oa) #here is not required the comparison, is inside
@@ -414,8 +424,8 @@ function translate_two(ss start,ss in)
 				return cursor
 			end
 		end
-	elseif chr=(ntextfmt_char)#T
-		set cursor translate_newtextformat(start)
+	elseif chr=(T)#Text_char=T
+		set cursor translate_textfield_named(start)
 		if cursor!=start
 			inc oa
 			set cursor translate_two_switch(oa,cursor)
@@ -546,6 +556,10 @@ set cursor translate_oneve(mem,#globalt.blank)
 if cursor=#globalt.blank
 
 call strcpy(mem,start)
+set cursor translate_newtextformat(mem)
+if cursor=mem
+
+call strcpy(mem,start)
 set cursor translate_remmc(mem)
 if cursor=mem
 
@@ -558,10 +572,6 @@ if b=0
 
 #call strcpy(mem,start) #after srch_all
 set cursor translate_textfield(mem)
-if cursor=mem
-
-call strcpy(mem,start)
-set cursor translate_newtextformat(mem)
 if cursor=mem
 
 call strcpy(mem,start)
@@ -1931,6 +1941,66 @@ function translate_textfield(ss start)
 	if cursor!=start
 		call translated("Text")
 		return cursor
+	end
+	return start
+end
+function translate_textfield_named(ss start)
+	ss first;set first spcfull(start)
+	ss ctf;set ctf strstr(first,"createTextField")
+	charx parentbuf#256
+	charx namebuf#256
+	ss ?has_parent=FALSE
+	if ctf!=(NULL)
+		if ctf!=first
+			ss dot;set dot ctf;dec dot
+			if dot#=(Period)
+				ss eq;set eq memchr_reverse(dot,first,(Equals))
+				if eq=(NULL)
+					sv ?plen;set plen ctf
+					sub plen first
+					if plen>0
+						if plen<256
+							call memcpy(#parentbuf,first,plen)
+							ss pend;set pend #parentbuf;add pend plen;set pend# (Nullchar)
+							ss op;set op pareoon(ctf)
+							if op!=ctf
+								ss q;set q quotafter(op)
+								if q!=op
+									ss qe;set qe quoton(q)
+									if qe!=q
+										sv ?nlen;set nlen qe
+										sub nlen q
+										if nlen>0
+											if nlen<256
+												call memcpy(#namebuf,q,nlen)
+												ss nend;set nend #namebuf;add nend nlen;set nend# (Nullchar)
+												set has_parent (TRUE)
+											end
+										end
+									end
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	ss result;set result translate_textfield(start)
+	if result!=start
+		if has_parent=(TRUE)
+			sd ?len;set len strlen(result)
+			sd ?size=a_page_size;sub size len
+			ss pointer;set pointer result;add pointer len
+			sd ?n;set n snprintf(pointer,size,"%s%s=%s;",#parentbuf,#namebuf,#namebuf)
+			if n>0
+				if n<size
+					return result
+				end
+			end
+			return start
+		end
+		return result
 	end
 	return start
 end

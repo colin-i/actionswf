@@ -36,6 +36,8 @@ a Main*/
 		var a=1;
 		attachMovie('MyClip2','shape2' ,getNextHighestDepth());shape2.b=a;shape2.c=a;
 		trace("shape2 b is this: "+shape2.b);
+		shape2['d']=a;
+		trace("shape2 d is this: "+shape2['d']);
 		//3n
 		Loader();
 		//oTEXT, haxe will not recognize f inside it's own body if also var f=function..., and sometimes compiles ok, moving on another place is not, add gDynamic or add e
@@ -169,6 +171,8 @@ name.endFill();//3
 	loadBitmap(q)//3
 L_oader();//3 n+s
 Loader;//3
+setNewTextFormat(_q)//3N+s
+setNewTextFormat(q)//3
 p.onEnterFrame=_fune;//3 o+s
 onEnterFrame=q;//3
 p_ponKeyDown=undefined;//3O sta f+s
@@ -187,8 +191,7 @@ this._x//3
 create('q',n,_x,_ythis,_width,_height);//3 t+ss
 var a=createTextField('label'+2,1,1,16,120,48);//3t
 createTextField('label',1,0,16, 120, 48);//3
-setNewTextFormat(_q)//3T+s
-setNewTextFormat(q)//3
+a.createTextField('b',1,1,16,120,48);//3T
 _q=new Array(q,w,2);//3 u+s
 _q=new Array(q,w,2);//3 u13 14+s
 a da da_//3 U+s

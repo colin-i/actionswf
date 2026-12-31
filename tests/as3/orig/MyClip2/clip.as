@@ -1,5 +1,5 @@
 /*3^
-//3a MyClip2 flash.display.Sprite
+//3A MyClip2 flash.display.Sprite
 	//3p
 	var b;
 	//3p
