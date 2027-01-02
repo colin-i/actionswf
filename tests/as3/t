@@ -1,0 +1,10 @@
+#!/bin/sh
+case "$0" in
+	*/*) dir=${0%/*} ;;
+	*) dir=. ;;
+esac
+dir=$(CDPATH= cd -- "$dir" && pwd)
+export PYTHONPATH="$dir/../../python${PYTHONPATH:+:$PYTHONPATH}"
+export LD_LIBRARY_PATH="$dir/../../csrc${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export OAALT="${OAALT:-$dir/../../oaalternative.sh}"
+test=x no_diff=x ${RUN__SHELL} ./b$go_to_another_launcher

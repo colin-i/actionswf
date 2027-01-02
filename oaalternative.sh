@@ -1,7 +1,7 @@
 #!/bin/sh
 
 #1 file.swf  2 what to call (ex: ./a.out ...) or nothing to skip part 2
-#is_debug no_clean
+#verbose no_clean
 #skip_ffdec ffdec
 #skip_alternative no_number_check scripts skip_deobfuscation deobfuscator_launcher #expect_obfuscation
 #ld_preload
@@ -27,18 +27,22 @@ if [ ! -e "${log}" ]; then
 	if [ ! -e "${log}" ]; then echo no log; exit 1; fi
 fi
 
-folder="${bname%.*}"
-if [ -n "${is_debug}" ]; then echo "${folder}"; fi
-out="${folder}".dbg
+base="${bname%.*}"
+out="${base}".dbg
+folder="${base}"
+if [ -e "${folder}" ] && [ ! -d "${folder}" ]; then
+	folder="${base}".ffdec
+fi
+if [ -n "${verbose}" ]; then echo "${folder}"; fi
 
 v=
-if [ -n "${is_debug}" ]; then v=-v; fi #; set -x
+if [ -n "${verbose}" ]; then v=-v; fi #; set -x
 
 if [ -z "${skip_ffdec}" ]; then
 	if [ -z "${ffdec}" ]; then
 		ffdec=ffdec
 	fi
-	if [ -z "${is_debug}" ]; then
+	if [ -z "${verbose}" ]; then
 		"${ffdec}" -export script "${folder}" "${bname}" > /dev/null || exit 1
 	else
 		echo ${ffdec} -export script "${folder}" "${bname}"
@@ -74,7 +78,7 @@ if [ -z "${skip_alternative}" ]; then
 				#a=`"${deobfuscator_launcher}" "${deobfuscator}" $2` || exit 1
 			fi
 			#if [ -n "$a" ]; then
-			#	if [ -n "${is_debug}" ]; then
+			#	if [ -n "${verbose}" ]; then
 			#		echo $a
 			#	fi
 			#	if [ -n "${expect_obfuscation}" ]; then
@@ -82,7 +86,7 @@ if [ -z "${skip_alternative}" ]; then
 			#	fi
 			#fi
 		fi
-		if [ -n "${is_debug}" ]; then
+		if [ -n "${verbose}" ]; then
 			cat ${2}
 		fi
 		if [ -n "${scripts}" ]; then
@@ -111,7 +115,7 @@ if [ -z "${skip_alternative}" ]; then
 		number_expected
 		s=${p}
 		t= #type
-		if [ -n "${is_debug}" ]; then echo id = ${s}; fi
+		if [ -n "${verbose}" ]; then echo id = ${s}; fi
 	}
 
 	ainits_ar_key=
@@ -158,7 +162,7 @@ if [ -z "${skip_alternative}" ]; then
 				else #action
 					number_expected
 					at=${p}
-					if [ -n "${is_debug}" ]; then echo at = ${at}; fi
+					if [ -n "${verbose}" ]; then echo at = ${at}; fi
 					if [ ${at} = 1 ]; then
 						ainits_ar_set ${s}
 					fi
@@ -170,7 +174,7 @@ if [ -z "${skip_alternative}" ]; then
 				else
 				#done
 					number_expected
-					if [ -n "${is_debug}" ]; then echo finalId = ${p}; fi
+					if [ -n "${verbose}" ]; then echo finalId = ${p}; fi
 
 					if [ -n "${remember_pre}" ]; then
 						ainit_anonymous ${remember_pre} ${remember_id}
@@ -227,14 +231,14 @@ if [ -z "${skip_alternative}" ]; then
 				fi
 			else #show/export
 				if [ -z "${p}" ]; then
-					if [ -n "${is_debug}" ]; then
+					if [ -n "${verbose}" ]; then
 						echo show
 					fi
 				else #export
-					if [ -n "${is_debug}" ]; then echo $s is exported as "$p"; fi
+					if [ -n "${verbose}" ]; then echo $s is exported as "$p"; fi
 					if [ "${sprite_type}" = 2 ]; then
 						if [ -n "${remember_pre}" ]; then
-							if [ -n "${is_debug}" ]; then echo $s '->' ${remember_pre} at export; fi
+							if [ -n "${verbose}" ]; then echo $s '->' ${remember_pre} at export; fi
 							ainit_exported ${remember_pre} "$p" $s
 							remember_pre=
 						fi
@@ -264,8 +268,8 @@ if [ -n "${2}" ]; then
 	set -e #at alternative there are return 1 returns
 	mv ${v} "${bname}" "${bname}".orig
 	cd "${at_start}"
-	if [ -n "${is_debug}" ]; then echo LD_PRELOAD=${ld_preload} ${2}; fi
-	LD_PRELOAD=${ld_preload} ${2} || {
+	if [ -n "${verbose}" ]; then echo LD_PRELOAD=${ld_preload} ${2}; fi
+	LD_PRELOAD=${ld_preload:-$LD_PRELOAD} ${2} || {
 		cd "${dname}"
 		if [ ! -e "${bname}" ]; then
 			mv ${v} "${bname}".orig "${bname}"

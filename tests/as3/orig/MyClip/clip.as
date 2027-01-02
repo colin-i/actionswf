@@ -100,7 +100,7 @@
 		//3g
 		Key.addListener(this);
 		onKeyDown=onKD;
-		//T
+		//N
 		label.setNewTextFormat(tf);
 		//u
 		function simpletest(a){}

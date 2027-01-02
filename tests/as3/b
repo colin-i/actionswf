@@ -13,9 +13,11 @@ if [ -z "${verbose+x}" ]; then
 	echo verbose
 fi
 if [ -z "${clean}" ]; then no_clean=x; fi
-no_clean=${no_clean} verbose=${verbose} header=550:400:12:ffFFff $p ../../oaas3 dest a.swf && {
+no_clean=${no_clean} verbose=${verbose} header=550:400:12:ffFFff $p ../../oaas3 a.swf dest && {
 	at_folder=../ . ../integ && {
-		${RUN__SHELL} ./df
+		if [ -z "$no_diff" ]; then
+			${RUN__SHELL} ./df
+		fi
 		exit
 	}
 	echo all good

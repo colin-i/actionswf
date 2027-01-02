@@ -9,4 +9,5 @@ fi
 if [ -e mirror ]; then
 	rm -r mirror src
 fi
+rm -fr a.swf.py a.swf.py.dbg a.swf.py.ffdec a.swf.py.swf a.swf.py.swf.log a.swf.py.swf.orig
 cd osrc && ${RUN__SHELL} ./c

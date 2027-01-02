@@ -1707,6 +1707,16 @@ function action_code_parse_call_assign(ss pointer)
 	if pointer#!=(Equals)
 		call error("expecting = after a call member target")
 	end
+	ss target_end;set target_end pointer
+	while target_end!=tail
+		dec target_end
+		if target_end#!=(Space)
+			if target_end#!=(HorizontalTab)
+				break
+			endif
+		endif
+		set target_end# (Nullchar)
+	endwhile
 	set pointer# (Nullchar)
 	inc pointer
 	call action_code_set((args_end)) #sentinel: see action_code_call_member_tail for why this, not ActionSetMember

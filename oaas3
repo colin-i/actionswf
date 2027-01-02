@@ -5,7 +5,7 @@
 # OACACHE from_diagnostics verbose main
 
 # skip_orig origf_name mirror_name
-# skip_src allow_untranslated
+# skip_src allow_untranslated test
 # skip_comp  launcher compiler proj_args header  SERVER_PID server_extern server_compiler skip_connect_test sentinel  no_diagnostics only_diagnostics diag_json dump  no_confirm ffdec  no_clean
 
 # a1 a2a a3 b1b b2b
@@ -30,11 +30,33 @@ import sys
 #import time
 #import xml.etree.ElementTree as ET
 
-if len(sys.argv)!=3:
-	print(f"Usage: {Path(sys.argv[0]).name} output_folder output_file")
+import os
+
+test=os.environ.get('test') #writes output_file.py with only the raw //3^ and /*3^ */ code, no comp
+if len(sys.argv)!=3 and not (test and len(sys.argv)==2):
+	print(f"Usage: {Path(sys.argv[0]).name} output_file output_folder(optional at test)")
 	exit(1)
 
-import os
+ld_preload=os.environ.get('ld_preload')
+if ld_preload and not os.environ.get('LD_PRELOAD'):
+	#need asan/ubsan before loading liboaas; do not export LD_PRELOAD to child tools
+	os.environ['LD_PRELOAD']=ld_preload
+	os.execv(sys.executable, [sys.executable]+sys.argv)
+def env_with_preload():
+	env=os.environ.copy()
+	preload=ld_preload or env.get('LD_PRELOAD')
+	if preload:
+		env['LD_PRELOAD']=preload
+	else:
+		env.pop('LD_PRELOAD',None)
+	return env
+def env_without_preload():
+	env=os.environ.copy()
+	preload=ld_preload or env.get('LD_PRELOAD')
+	env.pop('LD_PRELOAD',None)
+	if preload:
+		env['ld_preload']=preload
+	return env
 
 OAPATH=""
 if os.environ.get('OAPATH'):
@@ -95,7 +117,7 @@ if lib:
 
 if os.environ.get('break'): import pdb; pdb.set_trace()
 
-dest=sys.argv[1]
+dest=sys.argv[2] if len(sys.argv)>2 else None
 def get_module_insens(fl):
 	f=os.path.basename(os.path.dirname(fl))
 	f=f[0].upper() + f[1:]
@@ -104,7 +126,15 @@ def hx_exte(fl):
 	return get_module_insens(fl)+'.hx'
 def hx_ext(fl):
 	return os.path.join(dest,hx_exte(fl))
-out_file_name=sys.argv[2]
+def read_source_lines(path):
+	data=Path(path).read_bytes()
+	try:
+		text=data.decode("utf-8")
+	except UnicodeDecodeError:
+		text=data.decode("latin-1")
+	return text.splitlines(keepends=True)
+out_file_name=sys.argv[1]
+test_file_name=out_file_name+'.py'
 
 def changeable(a,b,c): globals()[a + b] = c if os.environ.get(a + b) == None else os.environ.get(a + b)
 changeable('a','1','/')
@@ -161,7 +191,7 @@ if target:
 	def get_openfl_targets():
 		out = subprocess.run(
 			[proj_compiler, "help", "build"],
-			capture_output=True, text=True
+			capture_output=True, text=True, env=env_without_preload()
 		)
 		text = out.stdout + out.stderr
 
@@ -231,17 +261,16 @@ if not os.environ.get(skip_orig):
 				shutil.copy(origf, mirror) # or copy2: Identical to copy() except that copy2() also attempts to preserve file metadata.
 				shutil.copy(origf, src)
 			else:
-				with open(mirror,"w") as fl:
-					fl.write(txt)
-				with open(src,"w") as fl:
-					fl.write(txt)
+				content = txt.encode("utf-8")
+				mirror.write_bytes(content)
+				src.write_bytes(content)
 		else:
-			old = mirror.read_text().splitlines(keepends=True)
+			old = mirror.read_bytes().splitlines(keepends=True)
 			if origf:
-				new = origf.read_text().splitlines(keepends=True)
+				new = origf.read_bytes().splitlines(keepends=True)
 			else:
-				new = txt.splitlines(keepends=True)
-			out = src.read_text().splitlines(keepends=True)
+				new = txt.encode("utf-8").splitlines(keepends=True)
+			out = src.read_bytes().splitlines(keepends=True)
 			matcher = difflib.SequenceMatcher(None, old, new)
 			offset = 0
 			#        old     new
@@ -268,8 +297,8 @@ if not os.environ.get(skip_orig):
 					continue
 				print('?')
 				exit(1)
-			src.write_text(''.join(out))#os.linesep
-			mirror.write_text(''.join(new))
+			src.write_bytes(b''.join(out))
+			mirror.write_bytes(b''.join(new))
 
 terminations="\r\n"
 
@@ -322,7 +351,7 @@ def exiting():
 
 verbose=os.environ.get('verbose')
 if verbose:
-	print(sys.argv[1]+' '+sys.argv[2])
+	print(' '.join(sys.argv[1:]))
 main=os.environ.get('main')
 if not main:
 	main='Main'
@@ -360,11 +389,54 @@ if not os.environ.get(skip_src):
 		else:
 			dfile.write(bf)
 
-	try:
-		os.mkdir(dest)
-	except FileExistsError:
-		pass
+	if test:
+		raw_line=a1+a2a+a3+'^'
+		raw_block=a1+a2b+a3+'^'
+		raw_end=b1b+b2b
+		def raw_code(text):
+			out=[]
+			block=False
+			for line in text:
+				line=line.rstrip(terminations)
+				if not block:
+					i=line.find(raw_line)
+					j=line.find(raw_block)
+					if j!=-1 and (i==-1 or j<i):
+						block=True
+						line=line[j+len(raw_block):]
+					else:
+						if i!=-1:
+							raw=line[i+len(raw_line):]
+							if not raw.lstrip().startswith('#'): #Haxe preprocessor directives are not ActionScript
+								out.append(raw)
+						continue
+					edge=True
+				else:
+					edge=False
+				end=line.find(raw_end)
+				if end!=-1:
+					block=False
+					line=line[:end]
+					edge=True
+				if line.lstrip().startswith('#'): #Haxe preprocessor directives are not ActionScript
+					continue
+				if line.strip() or not edge: #nothing from the /*3^ and */ lines if they are alone
+					out.append(line)
+			return ''.join(l+'\n' for l in out)
 
+		header=os.environ.get('header') #w:h:fps:rgb
+		width,height,fps,rgb=header.split(':') if header else ('550','400','12','ffffff')
+		test_file=open(test_file_name,'w')
+		test_file.write('import sys\n')
+		test_file.write('from actionswf import new_ex, flag, action, done\n\n')
+		test_file.write('f=int(sys.argv[1],16) if len(sys.argv)>1 else flag.pre_log\n')
+		test_file.write('new_ex('+repr(test_file_name+'.swf')+','+width+','+height+',0x'+rgb+','+fps+',f)\n')
+		test_actions=[]
+	else:
+		try:
+			os.mkdir(dest)
+		except FileExistsError:
+			pass
 
 	multiline_backjump=len(b1b.encode())+len(b2b.encode())
 
@@ -387,15 +459,17 @@ if not os.environ.get(skip_src):
 		if mod not in module_text_cache:
 			merged = []
 			for cf in module_files[mod]:
-				with open(cf) as sf:
-					merged.extend(sf.readlines())
+				merged.extend(read_source_lines(cf))
 			module_text_cache[mod] = merged
 		return module_text_cache[mod]
 	for f in files:
 		if lib:
 			lib.mainmodule_boolset(get_module_insens(f)==main)
-		with open(f) as sfile:
-			text=sfile.readlines()
+		text=read_source_lines(f)
+		if test:
+			code=raw_code(text).replace('\\','\\\\').replace('"""','\\"\\"\\"')
+			test_actions.append((f, code))
+			continue
 		if not f_d:
 			with open(hx_ext(f),'ab') as dfile: #haxe will not do for .as
 				if text: #needed since text[-1][-1]
@@ -506,565 +580,600 @@ if not os.environ.get(skip_src):
 				with open(hx_ext(f),'wb') as dfile:
 					dfile.writelines(out_text)
 				os.remove(file)
-	if lib:
+	if test:
+		def is_function_code(code):
+			for line in code.splitlines():
+				line=line.strip()
+				if not line or line.startswith('//'):
+					continue
+				return bool(re.match(r'function\s+[A-Za-z_$][\w$]*\s*\(', line))
+			return False
+		#ffdec exports top level function declarations before the rest of the script
+		functions=[item for item in test_actions if is_function_code(item[1])]
+		others=[item for item in test_actions if not is_function_code(item[1])]
+		for f,code in functions+others:
+			test_file.write('\n#'+f+'\naction("""\\\n'+code+'""")\n')
+		test_file.write('\ndone()\n')
+		test_file.close()
+	elif lib:
 		lib.ratio(True)
 
 if not os.environ.get('skip_comp'):
-	def srun(a):
-		r=subprocess.run(a)
+	if not test:
+		def srun(a):
+			r=subprocess.run(a, env=env_without_preload())
+			if r.returncode:
+				print('error')
+				exit(r.returncode)
+		compiler=os.environ.get('compiler')
+		if not compiler:
+			compiler='haxe'
+
+		c_dir=os.getcwd() #haxe says no to abs path
+		dest_file=os.path.realpath(out_file_name)
+
+		try:
+			os.chdir(dest)
+		except FileNotFoundError:
+			print('cannot compile without dest') # if skip_src, and was not
+			exit(1)
+		server_pid=os.environ.get('SERVER_PID')
+		if not server_pid:
+			server_extern=os.environ.get('server_extern')
+			if not server_extern:
+				import socket
+				server_compiler=os.environ.get('server_compiler')
+				if not server_compiler:
+					server_compiler=compiler
+				server = subprocess.Popen([server_compiler, "--wait", "6000"], env=env_without_preload())
+				server_pid=str(server.pid)
+				skip_connect_test=os.environ.get('skip_connect_test')
+				if skip_connect_test:
+					wait_some=int(skip_connect_test)
+					time.sleep(wait_some)
+				else:
+					wait_some=10  #wine is longer
+					while wait_some:
+						try:
+							with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+								s.settimeout(1)
+								if s.connect_ex(("127.0.0.1", 6000)) == 0:
+									break
+							#with socket.create_connection(("127.0.0.1", 6000),timeout=1): #timeout is at success
+							#	break
+						except: # OSError:
+							time.sleep(1)
+							wait_some-=1
+							continue
+					if not wait_some:
+						print('server error')
+						exiting()
+
+		baser=[compiler,'--connect','6000','-swf',dest_file,'-main',main,'-D','flash_strict']
+		#                                                                   this flag for _x to be error
+		launcher=os.environ.get('launcher')
+		if launcher:
+			baser.insert(0,launcher)
+
+		hd=os.environ.get('header')
+		if hd:
+			baser.extend(['-D','swf-header='+hd])
+			# -swf-header 960:640:60:f68712 -swf-version 15
+			#w:h:fps:rgb
+
+		import tempfile
+		def prun(a, capture_output=False):
+			if verbose:
+				print(a)
+			if not sentinel:
+				kwargs = {'env': env_without_preload()}
+				if capture_output:
+					kwargs['stderr'] = subprocess.PIPE
+				return subprocess.run(a,**kwargs)
+			else: #wine always Invalid handle and never reaches return
+				done_path = sentinel+".done"
+				if capture_output:
+					err_path = sentinel+".err"
+				else:
+					err_path = '0'
+				# a = ['/bin/sh', '/home/bc/a/whaxe', ...actual haxe args...]
+				# wrapper script expects: whaxe <done_path> <err_path> <haxe args...>
+				full_cmd = a[:2] + [done_path, err_path] + a[2:]
+				#whaxe, more at tests/as3/aw
+
+				#kwargs = {'stdin': subprocess.DEVNULL, 'stdout': subprocess.DEVNULL, 'stderr': subprocess.DEVNULL}
+				proc = subprocess.Popen(full_cmd, env=env_without_preload()) #, **kwargs)
+
+				#start = time.monotonic()
+				poll_interval=0.5
+				while not os.path.exists(done_path):
+					#if timeout is not None and time.monotonic() - start > timeout:
+					#	break
+					time.sleep(poll_interval)
+
+				#returncode = 0
+				#if os.path.exists(done_path):
+				with open(done_path) as f:
+					returncode = int(f.read()) #.strip() or "0")
+				os.remove(done_path)
+
+				result = subprocess.CompletedProcess(a, returncode)
+
+				if capture_output:
+					result.stderr = open(err_path).read() #if os.path.exists(err_path) else b""
+					os.remove(err_path)
+				return result
+		def crun(a,capture_output=False):
+			r=prun(a,capture_output=capture_output)
+			if r.returncode:
+				print('error')
+				exiting()
+			return r
+		import shlex
+		def build():
+			#the real, output-producing build. diagnostics themselves (the '--display' queries below) always stay on haxe/baser regardless of target
+			if target:
+				proj_args=os.environ.get('proj_args')
+				cur=os.getcwd()
+				os.chdir(c_dir) #openfl expects project.xml at the original invocation dir, not dest
+				try:
+					if proj_args:
+						return prun([proj_compiler,'build',target,*shlex.split(proj_args)]) #counting also ""
+					else:
+						return prun([proj_compiler,'build',target])
+				finally:
+					os.chdir(cur)
+			return prun(baser)
+		def ifbuild():
+			r=build()
+			if r.returncode:
+				exiting()
+
+		o_d=os.environ.get('only_diagnostics')
+		if os.environ.get('no_diagnostics'):
+			ifbuild()
+			os.chdir(c_dir) #same like to other plus for diagnostics all cases
+		else:
+			if f_d:
+				f_d=int(f_d)
+			if not o_d and not f_d:
+				r=build()
+			if o_d or f_d or r.returncode:
+				if not lib:
+					print('missing oaas lib')
+					exiting()
+				def diags():
+					import json
+					import itertools
+
+					if target in ['html5','electron']:
+						baser.extend(['-D','html5']) #so #if html5 / #else / #end resolves correctly for diagnostics queries
+
+					_id_counter = itertools.count(1)
+					diag_json=os.environ.get('diag_json')
+
+					def diag_request(file,mode,offset=0):
+						if not diag_json:
+							return file+'@'+str(offset)+'@'+mode
+						# Legacy "file@offset[@mode]" suffix -> JSON-RPC "display/..." method.
+						# Modes without an explicit @suffix (plain "file@offset") default to completion.
+						#_MODE_TO_METHOD = {
+						#    "":             "display/completion",     # file@offset          -> completion, add ,"wasAutoTriggered": false
+						#    "position":     "display/definition",     # file@offset@position -> goto definition
+						#    "usage":        "display/references",     # file@offset@usage    -> find references
+						#    "type":         "display/hover",          # file@offset@type     -> hover/type info
+						#    "signature":    "display/signatureHelp",
+						#    "diagnostics":  "display/diagnostics",    # usually file-only, offset ignored/0
+						#    "metadata":     "display/metadata",       # project-wide, no offset needed
+						#    "module-symbols": "display/moduleSymbols",
+						#}
+
+						# Diagnostics and metadata are project/file scoped, not offset scoped.
+						if mode == "diagnostics":
+							method="display/diagnostics"
+							params = {"file": file}
+						#elif method == "display/metadata":
+						#	params = {}
+						else:
+							method="display/references" if mode == "usage" else "display/definition"
+							params = {"file": file, "offset": offset}
+						request = {
+							"jsonrpc": "2.0",
+							"id": next(_id_counter),
+							"method": method,
+							"params": params,
+						}
+						return json.dumps(request)
+
+					baser.append('--display')
+					files=splits_data(dirs='../')
+					module_files = {}
+					for f in files:
+						module_files.setdefault(get_module_insens(f), []).append(f)
+
+					diagnostics=[]
+					requested_modules=set()
+					for f in files:
+						mod = get_module_insens(f)
+						if mod in requested_modules: #several .as files can share one Main.hx, ask haxe about it once
+							continue
+						requested_modules.add(mod)
+						baser.append(diag_request(hx_exte(f),'diagnostics'))
+						p=crun(baser,capture_output=True)
+						baser.pop()
+						try:
+							result=json.loads(p.stderr)
+						except json.decoder.JSONDecodeError:
+							print('malformed json')
+							exiting()
+						if isinstance(result, dict):
+							result = result.get("result")
+							result = result["result"]  # dev build: unwrap the timestamp wrapper
+						# stable build: already the bare list
+						diagnostics.extend(result) #append wrong the type, error throw later
+					os.chdir(c_dir)
+
+					file_cache = {} #keyed by module: merged lines of ALL of that module's .as files, in Main.hx line order
+					file_spans = {} #keyed by module: [(as_file, line_count), ...] to split file_cache[module] back apart on write-back
+					hx_cache = {} #keyed by module: raw lines of the dest .hx file itself (read-only, never written back here)
+					def dest_lines(fullfilename):
+						lst = hx_cache.get(fullfilename)
+						if lst is None:
+							with open(fullfilename, 'r', newline='') as f:  # newline for \r\n wine
+								lst = f.read().splitlines(keepends=True)
+							hx_cache[fullfilename] = lst
+						return lst
+					touched = set() #modules, not files
+					line_cache = {}
+					line_cache_last = {}
+
+					def save_line(module, line):
+						folder = Path(OACACHE)
+						folder.mkdir(exist_ok=True)
+						file = folder / module  # this is not + , on windows is backslash
+
+						if module not in line_cache:
+							if file.exists():
+								line_cache[module] = set(file.read_text().splitlines())
+							else:
+								line_cache[module] = set()
+							line_cache_last[module] = set()
+
+						cache = line_cache[module]
+						cache_last = line_cache_last[module]
+
+						line = str(line)
+
+						if not line in cache_last:
+							cache_last.add(line)
+
+							last = folder / folder
+							last.mkdir(exist_ok=True)
+							last_file = last / module
+							with open(last_file, "a", newline="") as fp: #newline="" good on wine else will be \r\r\n
+								fp.write(line + os.linesep)
+
+						if line in cache:
+							return #False
+
+						cache.add(line)
+						with open(file, "a", newline="") as fp:
+							fp.write(line + os.linesep)
+						return #True
+
+					def byte_col(text, character):
+						# LSP character index (str index) -> byte offset into the UTF-8 encoded line
+						return len(text[:character].encode())
+					def diag():
+						pp=''
+						firstline=None
+						positionStart=d["range"]["start"]
+						positionEnd=d["range"]["end"]
+						if kind==7:
+							# this is unstable: module=d["args"]["moduleType"]["name"]
+							#field=d["args"]["entries"][0]["fields"][0]["field"]
+							#module=os.path.splitext(field["pos"]["file"])[0]
+
+							line=positionEnd["line"]
+							value=d["args"]["entries"][0]["fields"][0]["field"]["name"]
+						else:
+							line=positionStart["line"]
+							args=d["args"]
+							if kind==1:
+								if not args:
+									return None
+								value=args[0]["name"]
+							else:
+								value=args.split("\n")[0] #JSON doesn't use the host OS's line-ending convention.
+								if kind==2:
+									character=positionStart["character"]
+									hx = dest_lines(fullfilename)
+									# bytes of the full lines before, plus the bytes up to the character in the target line
+									offset_bytes = len("".join(hx[:line]).encode()) + byte_col(hx[line],character)
+
+									pp='('+str(line)+':'+str(character)+' at '+str(offset_bytes)+') to '
+
+									os.chdir(dest)
+									baser.append(diag_request(filename,lib.diag_mode(value.encode()).decode(),offset_bytes))
+									result=prun(baser,capture_output=True)
+									baser.pop()
+									os.chdir(c_dir)
+									#if not result.returncode: # must match ok
+									result = result.stderr
+									if not diag_json:
+										try:
+											result = ET.fromstring(result).find('pos') #here is the except
+											if result is not None: #else,example,TextFormatAlign
+												result=result.text
+												if result!='(unknown)': #jammy case
+													#lineparts=result.split(':') #windows... F:...
+													m = re.match(r'^(.+):(\d+):', result)
+													if m.group(1)==fullfilename: #is another file line else, also at first case
+														firstline=line
+														line=int(m.group(2))-1 # from human
+										except ET.ParseError: #when not getting firstline right (example haxe4 'String should be Bool') must postpone
+											#firstline_relevant=False #but haxe 4 will also break good firstlines , needing to allow them
+											pass
+									else:
+										result = json.loads(result) #here are situations like addChild(label) where label is not going to createTextField yet
+										if not "error" in result:
+											result = result.get("result")  #same as before
+											result = result["result"]
+											if isinstance(result,list): #stage.addChild(text); without createEmptyMovieClip
+												if result: # 'Too many arguments' var arcon=new Array(1,2,3);
+													firstline=line
+													line=result[0]["range"]["start"]["line"]
+						return value,line,positionStart,positionEnd,pp,firstline
+
+					dump=os.environ.get('dump')
+					unresolved=False;resolved=False
+					tr_sep = a1 + a2a + a3
+
+					import xml.etree.ElementTree as ET
+
+					for file in diagnostics:
+						if dump:
+							print(json.dumps(file,indent=10))
+						fullfilename=file["file"]
+						if fullfilename: #at very bad code can: {'file': None,
+							filename=os.path.basename(fullfilename)
+							print(filename)
+							module=os.path.splitext(filename)[0]
+							for d in file["diagnostics"]:
+								if d["severity"] == 1:
+									solved = None
+									kind=d["kind"]
+									if kind in [1,2,4,7]:
+										values=diag()
+										if values:
+											value,line,positionStart,positionEnd,pp,firstline=values
+											if verbose:
+												print(str(kind)+' '+pp+str(line)+' '+value) #+('' if not firstline else (' '+str(firstline))) #firstline is inside pp
+											#now is like: fix one error will fix another 4
+											if module in module_files:
+												if module not in file_cache:
+													merged = []
+													spans = []
+													for cf in module_files[module]:
+														flines = read_source_lines(cf)
+														spans.append((cf, len(flines)))
+														merged.extend(flines)
+													file_cache[module] = merged
+													file_spans[module] = spans
+												lines = file_cache[module] #global line numbers index straight into this merged list
+												if line<len(lines): #Unexpected <end of file> is line==len(lines)
+													if kind==7:
+														hx_linestr = dest_lines(fullfilename)[line].rstrip(terminations)
+														solved = lib.solve7(value.encode(),hx_linestr[positionEnd["character"]:].encode(),hx_linestr.encode())
+													elif kind==4:
+														solved = lib.solve4(value.encode())
+													elif kind==2:
+														hx_linestr = dest_lines(fullfilename)[line]
+														solved = lib.solve2(value.encode(),hx_linestr[:positionStart["character"]][-6:].encode(),  #-6 for a single case at the moment, hardcoded
+															byte_col(hx_linestr,positionStart["character"]),byte_col(hx_linestr,positionEnd["character"]))
+														#??? after=dest_lines(fullfilename)[firstline][d["range"]["end"]["character"]:].encode() ,after ep25c so_keys.data[key_id]=code; is triggered to early
+														if lib.firstline()[0]:
+															#was demonstrated that it also can not have a firstline
+															if firstline!=None: #at compare without exclamations is from if, not this case
+																#if solved: # it is no having ""
+																#if firstline: #at compare without exclamations is from if, not this case
+																line=firstline   # undo the jump, apply the fix on the original line
+															#else:
+															#	line=None not required at the moment but can be useful, combined with oneline
+														elif lib.secondline()[0]:
+															if firstline!=None:
+																off = lib.offset()
+																if off != -1: #eNAME
+																	solved = solved + value.encode()[off:off+lib.offsetsize()]
+															else: #haxe 4 can be irrelevant on other parse errors
+																line=None
+													elif kind==1:
+														solved = lib.solve1(value.encode())
+													if line!=None:
+														linestr = lines[line]
+														if linestr[-1] in terminations:
+															linestr = linestr.rstrip(terminations)
+															has_term=True
+														else:
+															has_term=False
+														if not solved and solved is not None: #solved==None means abandon this diagnostic entirely; otherwise try the postpone_char path
+															#this case is with the postpone_char. or normal
+															solved = lib.resolve()
+															part1, delim, part2 = linestr.partition(tr_sep)
+															if delim:
+																comparator = solved.decode()
+																sep=lib.sep().decode()
+																tokens = part2.split(sep)
+																n = lib.postpone_char().decode()
+																nn = len(n)
+																#c0 = comparator[0] # to compare less, like sw , sh
+																for i,token in enumerate(tokens):
+																	token = token.lstrip()          # remove leading whitespace
+																	if isinstance(solved, bytes):
+																		against=token[0:nn] #token.startswith(n): # can be '_ val' , so, use startswith
+																		if against == n:
+																			solved = comparator
+																			token = solved + token[nn:]
+																		#elif against == c0: #this comparation was going with another case at next code
+																		#	break #example at rect, else will be r x+r+r
+																	tokens[i]=token
+																if not isinstance(solved, bytes):
+																	linestr = part1 + delim + sep.join(tokens)
+																#elif against == c0:
+																#	break #example at rect, else will be r+r+r
+														if solved is not None: #was the 'break' path when solved==None: nothing further to do for this diagnostic
+															rslvd=True
+															if isinstance(solved, bytes):
+																solved = solved.decode()
+																try:#still can be a line with markers from orig
+																	part1, part2 = linestr.split(tr_sep) #will throw here
+																	if not part1.strip(' \t'): #part1 is only whitespace: pull the real prefix from the dest .hx line, not this blank src part1
+																		hx_line = dest_lines(fullfilename)[line]
+																		hx_line = hx_line.rstrip(terminations)
+																		linestr = hx_line + tr_sep + solved
+																	else:
+																		s1 = solved[1:]
+																		s0 = solved[0]
+																		sep=lib.sep().decode()
+																		tokens = part2.split(sep)
+																		token_level_solved=False
+																		for i,token in enumerate(tokens):
+																			if token[0] == s0:
+																				if s1: # a case sw then sh, must combine them
+																					if not s1 in token[1:]:
+																						tokens[i] = token + s1
+																						token_level_solved=True
+																						break
+																				rslvd=False
+																				break
+																		if rslvd:
+																			if not token_level_solved:
+																				#insert after postpone ?
+																				#n = lib.postpone_char().decode()
+																				#nn = len(n)
+																				#insert_at = len(tokens)
+																				#for i,token in enumerate(tokens):
+																				#	if token[0:nn] == n: #postpone_char token must stay last: insert the new one before it
+																				#		insert_at = i
+																				#		break
+																				#tokens.insert(insert_at,solved)
+																				tokens.append(solved)
+																			linestr = part1 + tr_sep + sep.join(tokens)
+																except:
+																	linestr = linestr + tr_sep + solved
+															if rslvd:
+																save_line(module,line)
+																lines[line] = linestr + (os.linesep if has_term else "")
+																touched.add(module) #was touched.add(f) - one module can span several .as files sharing one Main.hx
+																resolved=True
+														#no more 'break' here: previously ended the per-file search loop, which no longer exists
+									if not solved:
+										unresolved=True
+					if resolved:
+						for module in touched:
+							merged = file_cache[module]
+							offset = 0
+							for cf, cnt in file_spans[module]: #split the merged module lines back to each of its .as files
+								with open(cf, "w", newline="") as fp: # , newline="" was already explained
+									fp.writelines(merged[offset:offset+cnt])
+								offset += cnt
+						if o_d:
+							return
+						if unresolved:
+							os.environ[from_diagnostics] = '1'
+						else:
+							os.environ[from_diagnostics] = '0' #needed at src. Setting SetEnvironmentVariable(name, "") on Windows is documented to delete the variable
+							#so an int() is required
+
+						os.environ[skip_orig] = "1"
+						os.environ["SERVER_PID"] = server_pid if server_pid else '' # server_extern, then here = None is exception
+
+						if os.environ.get("no_execv"):
+							result = subprocess.run([sys.executable] + sys.argv, env=env_with_preload())
+							sys.exit(result.returncode)
+						os.execv(sys.executable, [sys.executable] + sys.argv)
+						#print("never reached")
+					if unresolved:
+						print("diagnostics failed")
+						exiting()
+					if f_d: #still can be all ok after all diagnostics
+						baser.pop()
+						os.chdir(dest)
+						ifbuild()
+						os.chdir(c_dir)
+				diags()
+			else:
+				os.chdir(c_dir) #back for clean, and maybe ffdec is relative, dest_file is realpath
+
+		stop_server(server_pid)
+
+		if not os.environ.get('no_confirm') and not o_d and not target: #only diagnostics is a dry run at haxe; ffdec/swf check doesn't apply to html5 output
+			#confirm is as3
+
+			dest_file_tmp=dest_file+'.tmp'
+			ffdec=os.environ.get('ffdec')
+			if not ffdec:
+				ffdec='ffdec'
+			srun([ffdec,'-decompress',dest_file,dest_file_tmp])
+			with open(dest_file_tmp,'rb') as file:
+				file.seek(8)
+				#rect
+				b=file.read(1)
+				n=b[0]>>3 # 0xff >> 1 is 0x7f
+				n=5+(n*4)
+				if n%8:
+					n=int(n/8)+1
+				else:
+					n=n/8
+				file.seek(n+3,1)
+				#tag
+				tag=file.read(2)
+				tg=tag[1]<<2
+				tg_low=tag[0]>>6
+				tg|=tg_low
+				if tg!=69:
+					print('no FileAttributes tag')
+					exit(1)
+				tg=tag[0]&0x3f
+				if tg==0x3f:
+					print('malformed FileAttributes tag')
+					exit(1)
+				#tag data
+				tg=file.read(1)
+				if (tg[0]&8)==0:
+					print('ActionScript3 bit is not set')
+					exit(1)
+
+			os.remove(dest_file_tmp)
+
+		if not os.environ.get('no_clean'):
+			files=splits_data() #if not files , are also at: orig src diagnostics
+			removed=set()
+			for f in files:
+				mdl=hx_ext(f)
+				if mdl in removed: #several .as files can share one Main.hx
+					continue
+				removed.add(mdl)
+				os.remove(mdl)
+			os.rmdir(dest)
+			shutil.rmtree(OACACHE, ignore_errors=True)
+	else:
+		# compile the generated a.swf.py
+		r = subprocess.run([sys.executable, test_file_name], env=env_with_preload())
 		if r.returncode:
 			print('error')
 			exit(r.returncode)
-	compiler=os.environ.get('compiler')
-	if not compiler:
-		compiler='haxe'
-
-	c_dir=os.getcwd() #haxe says no to abs path
-	dest_file=os.path.realpath(out_file_name)
-
-	try:
-		os.chdir(dest)
-	except FileNotFoundError:
-		print('cannot compile without dest') # if skip_src, and was not
-		exit(1)
-	server_pid=os.environ.get('SERVER_PID')
-	if not server_pid:
-		server_extern=os.environ.get('server_extern')
-		if not server_extern:
-			import socket
-			server_compiler=os.environ.get('server_compiler')
-			if not server_compiler:
-				server_compiler=compiler
-			server = subprocess.Popen([server_compiler, "--wait", "6000"])
-			server_pid=str(server.pid)
-			skip_connect_test=os.environ.get('skip_connect_test')
-			if skip_connect_test:
-				wait_some=int(skip_connect_test)
-				time.sleep(wait_some)
-			else:
-				wait_some=10  #wine is longer
-				while wait_some:
-					try:
-						with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-							s.settimeout(1)
-							if s.connect_ex(("127.0.0.1", 6000)) == 0:
-								break
-						#with socket.create_connection(("127.0.0.1", 6000),timeout=1): #timeout is at success
-						#	break
-					except: # OSError:
-						time.sleep(1)
-						wait_some-=1
-						continue
-				if not wait_some:
-					print('server error')
-					exiting()
-
-	baser=[compiler,'--connect','6000','-swf',dest_file,'-main',main,'-D','flash_strict']
-	#                                                                   this flag for _x to be error
-	launcher=os.environ.get('launcher')
-	if launcher:
-		baser.insert(0,launcher)
-
-	hd=os.environ.get('header')
-	if hd:
-		baser.extend(['-D','swf-header='+hd])
-		# -swf-header 960:640:60:f68712 -swf-version 15
-		#w:h:fps:rgb
-
-	import tempfile
-	def prun(a, capture_output=False):
-		if verbose:
-			print(a)
-		if not sentinel:
-			kwargs = {}
-			if capture_output:
-				kwargs['stderr'] = subprocess.PIPE
-			return subprocess.run(a,**kwargs)
-		else: #wine always Invalid handle and never reaches return
-			done_path = sentinel+".done"
-			if capture_output:
-				err_path = sentinel+".err"
-			else:
-				err_path = '0'
-			# a = ['/bin/sh', '/home/bc/a/whaxe', ...actual haxe args...]
-			# wrapper script expects: whaxe <done_path> <err_path> <haxe args...>
-			full_cmd = a[:2] + [done_path, err_path] + a[2:]
-			#whaxe, more at tests/as3/aw
-
-			#kwargs = {'stdin': subprocess.DEVNULL, 'stdout': subprocess.DEVNULL, 'stderr': subprocess.DEVNULL}
-			proc = subprocess.Popen(full_cmd) #, **kwargs)
-
-			#start = time.monotonic()
-			poll_interval=0.5
-			while not os.path.exists(done_path):
-				#if timeout is not None and time.monotonic() - start > timeout:
-				#	break
-				time.sleep(poll_interval)
-
-			#returncode = 0
-			#if os.path.exists(done_path):
-			with open(done_path) as f:
-				returncode = int(f.read()) #.strip() or "0")
-			os.remove(done_path)
-
-			result = subprocess.CompletedProcess(a, returncode)
-
-			if capture_output:
-				result.stderr = open(err_path).read() #if os.path.exists(err_path) else b""
-				os.remove(err_path)
-			return result
-	def crun(a,capture_output=False):
-		r=prun(a,capture_output=capture_output)
-		if r.returncode:
-			print('error')
-			exiting()
-		return r
-	import shlex
-	def build():
-		#the real, output-producing build. diagnostics themselves (the '--display' queries below) always stay on haxe/baser regardless of target
-		if target:
-			proj_args=os.environ.get('proj_args')
-			cur=os.getcwd()
-			os.chdir(c_dir) #openfl expects project.xml at the original invocation dir, not dest
-			try:
-				if proj_args:
-					return prun([proj_compiler,'build',target,*shlex.split(proj_args)]) #counting also ""
-				else:
-					return prun([proj_compiler,'build',target])
-			finally:
-				os.chdir(cur)
-		return prun(baser)
-	def ifbuild():
-		r=build()
-		if r.returncode:
-			exiting()
-
-	o_d=os.environ.get('only_diagnostics')
-	if os.environ.get('no_diagnostics'):
-		ifbuild()
-		os.chdir(c_dir) #same like to other plus for diagnostics all cases
-	else:
-		if f_d:
-			f_d=int(f_d)
-		if not o_d and not f_d:
-			r=build()
-		if o_d or f_d or r.returncode:
-			if not lib:
-				print('missing oaas lib')
-				exiting()
-			def diags():
-				import json
-				import itertools
-
-				if target in ['html5','electron']:
-					baser.extend(['-D','html5']) #so #if html5 / #else / #end resolves correctly for diagnostics queries
-
-				_id_counter = itertools.count(1)
-				diag_json=os.environ.get('diag_json')
-
-				def diag_request(file,mode,offset=0):
-					if not diag_json:
-						return file+'@'+str(offset)+'@'+mode
-					# Legacy "file@offset[@mode]" suffix -> JSON-RPC "display/..." method.
-					# Modes without an explicit @suffix (plain "file@offset") default to completion.
-					#_MODE_TO_METHOD = {
-					#    "":             "display/completion",     # file@offset          -> completion, add ,"wasAutoTriggered": false
-					#    "position":     "display/definition",     # file@offset@position -> goto definition
-					#    "usage":        "display/references",     # file@offset@usage    -> find references
-					#    "type":         "display/hover",          # file@offset@type     -> hover/type info
-					#    "signature":    "display/signatureHelp",
-					#    "diagnostics":  "display/diagnostics",    # usually file-only, offset ignored/0
-					#    "metadata":     "display/metadata",       # project-wide, no offset needed
-					#    "module-symbols": "display/moduleSymbols",
-					#}
-
-					# Diagnostics and metadata are project/file scoped, not offset scoped.
-					if mode == "diagnostics":
-						method="display/diagnostics"
-						params = {"file": file}
-					#elif method == "display/metadata":
-					#	params = {}
-					else:
-						method="display/references" if mode == "usage" else "display/definition"
-						params = {"file": file, "offset": offset}
-					request = {
-						"jsonrpc": "2.0",
-						"id": next(_id_counter),
-						"method": method,
-						"params": params,
-					}
-					return json.dumps(request)
-
-				baser.append('--display')
-				files=splits_data(dirs='../')
-				module_files = {}
-				for f in files:
-					module_files.setdefault(get_module_insens(f), []).append(f)
-
-				diagnostics=[]
-				requested_modules=set()
-				for f in files:
-					mod = get_module_insens(f)
-					if mod in requested_modules: #several .as files can share one Main.hx, ask haxe about it once
-						continue
-					requested_modules.add(mod)
-					baser.append(diag_request(hx_exte(f),'diagnostics'))
-					p=crun(baser,capture_output=True)
-					baser.pop()
-					try:
-						result=json.loads(p.stderr)
-					except json.decoder.JSONDecodeError:
-						print('malformed json')
-						exiting()
-					if isinstance(result, dict):
-						result = result.get("result")
-						result = result["result"]  # dev build: unwrap the timestamp wrapper
-					# stable build: already the bare list
-					diagnostics.extend(result) #append wrong the type, error throw later
-				os.chdir(c_dir)
-
-				file_cache = {} #keyed by module: merged lines of ALL of that module's .as files, in Main.hx line order
-				file_spans = {} #keyed by module: [(as_file, line_count), ...] to split file_cache[module] back apart on write-back
-				hx_cache = {} #keyed by module: raw lines of the dest .hx file itself (read-only, never written back here)
-				def dest_lines(fullfilename):
-					lst = hx_cache.get(fullfilename)
-					if lst is None:
-						with open(fullfilename, 'r', newline='') as f:  # newline for \r\n wine
-							lst = f.read().splitlines(keepends=True)
-						hx_cache[fullfilename] = lst
-					return lst
-				touched = set() #modules, not files
-				line_cache = {}
-				line_cache_last = {}
-
-				def save_line(module, line):
-					folder = Path(OACACHE)
-					folder.mkdir(exist_ok=True)
-					file = folder / module  # this is not + , on windows is backslash
-
-					if module not in line_cache:
-						if file.exists():
-							line_cache[module] = set(file.read_text().splitlines())
-						else:
-							line_cache[module] = set()
-						line_cache_last[module] = set()
-
-					cache = line_cache[module]
-					cache_last = line_cache_last[module]
-
-					line = str(line)
-
-					if not line in cache_last:
-						cache_last.add(line)
-
-						last = folder / folder
-						last.mkdir(exist_ok=True)
-						last_file = last / module
-						with open(last_file, "a", newline="") as fp: #newline="" good on wine else will be \r\r\n
-							fp.write(line + os.linesep)
-
-					if line in cache:
-						return #False
-
-					cache.add(line)
-					with open(file, "a", newline="") as fp:
-						fp.write(line + os.linesep)
-					return #True
-
-				def byte_col(text, character):
-					# LSP character index (str index) -> byte offset into the UTF-8 encoded line
-					return len(text[:character].encode())
-				def diag():
-					pp=''
-					firstline=None
-					positionStart=d["range"]["start"]
-					positionEnd=d["range"]["end"]
-					if kind==7:
-						# this is unstable: module=d["args"]["moduleType"]["name"]
-						#field=d["args"]["entries"][0]["fields"][0]["field"]
-						#module=os.path.splitext(field["pos"]["file"])[0]
-
-						line=positionEnd["line"]
-						value=d["args"]["entries"][0]["fields"][0]["field"]["name"]
-					else:
-						line=positionStart["line"]
-						args=d["args"]
-						if kind==1:
-							if not args:
-								return None
-							value=args[0]["name"]
-						else:
-							value=args.split("\n")[0] #JSON doesn't use the host OS's line-ending convention.
-							if kind==2:
-								character=positionStart["character"]
-								hx = dest_lines(fullfilename)
-								# bytes of the full lines before, plus the bytes up to the character in the target line
-								offset_bytes = len("".join(hx[:line]).encode()) + byte_col(hx[line],character)
-
-								pp='('+str(line)+':'+str(character)+' at '+str(offset_bytes)+') to '
-
-								os.chdir(dest)
-								baser.append(diag_request(filename,lib.diag_mode(value.encode()).decode(),offset_bytes))
-								result=prun(baser,capture_output=True)
-								baser.pop()
-								os.chdir(c_dir)
-								#if not result.returncode: # must match ok
-								result = result.stderr
-								if not diag_json:
-									try:
-										result = ET.fromstring(result).find('pos') #here is the except
-										if result is not None: #else,example,TextFormatAlign
-											result=result.text
-											if result!='(unknown)': #jammy case
-												#lineparts=result.split(':') #windows... F:...
-												m = re.match(r'^(.+):(\d+):', result)
-												if m.group(1)==fullfilename: #is another file line else, also at first case
-													firstline=line
-													line=int(m.group(2))-1 # from human
-									except ET.ParseError: #when not getting firstline right (example haxe4 'String should be Bool') must postpone
-										#firstline_relevant=False #but haxe 4 will also break good firstlines , needing to allow them
-										pass
-								else:
-									result = json.loads(result) #here are situations like addChild(label) where label is not going to createTextField yet
-									if not "error" in result:
-										result = result.get("result")  #same as before
-										result = result["result"]
-										if isinstance(result,list): #stage.addChild(text); without createEmptyMovieClip
-											if result: # 'Too many arguments' var arcon=new Array(1,2,3);
-												firstline=line
-												line=result[0]["range"]["start"]["line"]
-					return value,line,positionStart,positionEnd,pp,firstline
-
-				dump=os.environ.get('dump')
-				unresolved=False;resolved=False
-				tr_sep = a1 + a2a + a3
-
-				import xml.etree.ElementTree as ET
-
-				for file in diagnostics:
-					if dump:
-						print(json.dumps(file,indent=10))
-					fullfilename=file["file"]
-					if fullfilename: #at very bad code can: {'file': None,
-						filename=os.path.basename(fullfilename)
-						print(filename)
-						module=os.path.splitext(filename)[0]
-						for d in file["diagnostics"]:
-							if d["severity"] == 1:
-								solved = None
-								kind=d["kind"]
-								if kind in [1,2,4,7]:
-									values=diag()
-									if values:
-										value,line,positionStart,positionEnd,pp,firstline=values
-										if verbose:
-											print(str(kind)+' '+pp+str(line)+' '+value) #+('' if not firstline else (' '+str(firstline))) #firstline is inside pp
-										#now is like: fix one error will fix another 4
-										if module in module_files:
-											if module not in file_cache:
-												merged = []
-												spans = []
-												for cf in module_files[module]:
-													with open(cf) as fp:
-														flines = fp.readlines()
-													spans.append((cf, len(flines)))
-													merged.extend(flines)
-												file_cache[module] = merged
-												file_spans[module] = spans
-											lines = file_cache[module] #global line numbers index straight into this merged list
-											if line<len(lines): #Unexpected <end of file> is line==len(lines)
-												if kind==7:
-													hx_linestr = dest_lines(fullfilename)[line].rstrip(terminations)
-													solved = lib.solve7(value.encode(),hx_linestr[positionEnd["character"]:].encode(),hx_linestr.encode())
-												elif kind==4:
-													solved = lib.solve4(value.encode())
-												elif kind==2:
-													hx_linestr = dest_lines(fullfilename)[line]
-													solved = lib.solve2(value.encode(),hx_linestr[:positionStart["character"]][-6:].encode(),  #-6 for a single case at the moment, hardcoded
-														byte_col(hx_linestr,positionStart["character"]),byte_col(hx_linestr,positionEnd["character"]))
-													#??? after=dest_lines(fullfilename)[firstline][d["range"]["end"]["character"]:].encode() ,after ep25c so_keys.data[key_id]=code; is triggered to early
-													if lib.firstline()[0]:
-														#was demonstrated that it also can not have a firstline
-														if firstline!=None: #at compare without exclamations is from if, not this case
-															#if solved: # it is no having ""
-															#if firstline: #at compare without exclamations is from if, not this case
-															line=firstline   # undo the jump, apply the fix on the original line
-														#else:
-														#	line=None not required at the moment but can be useful, combined with oneline
-													elif lib.secondline()[0]:
-														if firstline!=None:
-															off = lib.offset()
-															if off != -1: #eNAME
-																solved = solved + value.encode()[off:off+lib.offsetsize()]
-														else: #haxe 4 can be irrelevant on other parse errors
-															line=None
-												elif kind==1:
-													solved = lib.solve1(value.encode())
-												if line!=None:
-													linestr = lines[line]
-													if linestr[-1] in terminations:
-														linestr = linestr.rstrip(terminations)
-														has_term=True
-													else:
-														has_term=False
-													if not solved and solved is not None: #solved==None means abandon this diagnostic entirely; otherwise try the postpone_char path
-														#this case is with the postpone_char. or normal
-														solved = lib.resolve()
-														part1, delim, part2 = linestr.partition(tr_sep)
-														if delim:
-															comparator = solved.decode()
-															sep=lib.sep().decode()
-															tokens = part2.split(sep)
-															n = lib.postpone_char().decode()
-															nn = len(n)
-															#c0 = comparator[0] # to compare less, like sw , sh
-															for i,token in enumerate(tokens):
-																token = token.lstrip()          # remove leading whitespace
-																if isinstance(solved, bytes):
-																	against=token[0:nn] #token.startswith(n): # can be '_ val' , so, use startswith
-																	if against == n:
-																		solved = comparator
-																		token = solved + token[nn:]
-																	#elif against == c0: #this comparation was going with another case at next code
-																	#	break #example at rect, else will be r x+r+r
-																tokens[i]=token
-															if not isinstance(solved, bytes):
-																linestr = part1 + delim + sep.join(tokens)
-															#elif against == c0:
-															#	break #example at rect, else will be r+r+r
-													if solved is not None: #was the 'break' path when solved==None: nothing further to do for this diagnostic
-														rslvd=True
-														if isinstance(solved, bytes):
-															solved = solved.decode()
-															try:#still can be a line with markers from orig
-																part1, part2 = linestr.split(tr_sep) #will throw here
-																if not part1.strip(' \t'): #part1 is only whitespace: pull the real prefix from the dest .hx line, not this blank src part1
-																	hx_line = dest_lines(fullfilename)[line]
-																	hx_line = hx_line.rstrip(terminations)
-																	linestr = hx_line + tr_sep + solved
-																else:
-																	s1 = solved[1:]
-																	s0 = solved[0]
-																	sep=lib.sep().decode()
-																	tokens = part2.split(sep)
-																	token_level_solved=False
-																	for i,token in enumerate(tokens):
-																		if token[0] == s0:
-																			if s1: # a case sw then sh, must combine them
-																				if not s1 in token[1:]:
-																					tokens[i] = token + s1
-																					token_level_solved=True
-																					break
-																			rslvd=False
-																			break
-																	if rslvd:
-																		if not token_level_solved:
-																			#insert after postpone ?
-																			#n = lib.postpone_char().decode()
-																			#nn = len(n)
-																			#insert_at = len(tokens)
-																			#for i,token in enumerate(tokens):
-																			#	if token[0:nn] == n: #postpone_char token must stay last: insert the new one before it
-																			#		insert_at = i
-																			#		break
-																			#tokens.insert(insert_at,solved)
-																			tokens.append(solved)
-																		linestr = part1 + tr_sep + sep.join(tokens)
-															except:
-																linestr = linestr + tr_sep + solved
-														if rslvd:
-															save_line(module,line)
-															lines[line] = linestr + (os.linesep if has_term else "")
-															touched.add(module) #was touched.add(f) - one module can span several .as files sharing one Main.hx
-															resolved=True
-													#no more 'break' here: previously ended the per-file search loop, which no longer exists
-								if not solved:
-									unresolved=True
-				if resolved:
-					for module in touched:
-						merged = file_cache[module]
-						offset = 0
-						for cf, cnt in file_spans[module]: #split the merged module lines back to each of its .as files
-							with open(cf, "w", newline="") as fp: # , newline="" was already explained
-								fp.writelines(merged[offset:offset+cnt])
-							offset += cnt
-					if o_d:
-						return
-					if unresolved:
-						os.environ[from_diagnostics] = '1'
-					else:
-						os.environ[from_diagnostics] = '0' #needed at src. Setting SetEnvironmentVariable(name, "") on Windows is documented to delete the variable
-						#so an int() is required
-
-					os.environ[skip_orig] = "1"
-					os.environ["SERVER_PID"] = server_pid if server_pid else '' # server_extern, then here = None is exception
-
-					if os.environ.get("no_execv"):
-						result = subprocess.run([sys.executable] + sys.argv)
-						sys.exit(result.returncode)
-					os.execv(sys.executable, [sys.executable] + sys.argv)
-					#print("never reached")
-				if unresolved:
-					print("diagnostics failed")
-					exiting()
-				if f_d: #still can be all ok after all diagnostics
-					baser.pop()
-					os.chdir(dest)
-					ifbuild()
-					os.chdir(c_dir)
-			diags()
-		else:
-			os.chdir(c_dir) #back for clean, and maybe ffdec is relative, dest_file is realpath
-
-	stop_server(server_pid)
-
-	if not os.environ.get('no_confirm') and not o_d and not target: #only diagnostics is a dry run at haxe; ffdec/swf check doesn't apply to html5 output
-		#confirm is as3
-
-		dest_file_tmp=dest_file+'.tmp'
-		ffdec=os.environ.get('ffdec')
-		if not ffdec:
-			ffdec='ffdec'
-		srun([ffdec,'-decompress',dest_file,dest_file_tmp])
-		with open(dest_file_tmp,'rb') as file:
-			file.seek(8)
-			#rect
-			b=file.read(1)
-			n=b[0]>>3 # 0xff >> 1 is 0x7f
-			n=5+(n*4)
-			if n%8:
-				n=int(n/8)+1
-			else:
-				n=n/8
-			file.seek(n+3,1)
-			#tag
-			tag=file.read(2)
-			tg=tag[1]<<2
-			tg_low=tag[0]>>6
-			tg|=tg_low
-			if tg!=69:
-				print('no FileAttributes tag')
-				exit(1)
-			tg=tag[0]&0x3f
-			if tg==0x3f:
-				print('malformed FileAttributes tag')
-				exit(1)
-			#tag data
-			tg=file.read(1)
-			if (tg[0]&8)==0:
-				print('ActionScript3 bit is not set')
-				exit(1)
-
-		os.remove(dest_file_tmp)
-
-	if not os.environ.get('no_clean'):
-		files=splits_data() #if not files , are also at: orig src diagnostics
-		removed=set()
-		for f in files:
-			mdl=hx_ext(f)
-			if mdl in removed: #several .as files can share one Main.hx
-				continue
-			removed.add(mdl)
-			os.remove(mdl)
-		os.rmdir(dest)
-		shutil.rmtree(OACACHE, ignore_errors=True)
+		if not os.environ.get('skip_comp_test'):
+			oaalt=os.environ.get('OAALT')
+			if not oaalt:
+				oaalt='oaalternative.sh'
+			r = subprocess.run([oaalt, test_file_name+'.swf', f'{sys.executable} {test_file_name} 0x2'], env=env_without_preload())
+			if r.returncode:
+				print('error')
+				exit(r.returncode)
+		if not os.environ.get('no_clean'):
+			for name in (test_file_name, test_file_name+'.swf', test_file_name+'.swf.log'):
+				try:
+					os.remove(name)
+				except FileNotFoundError:
+					pass

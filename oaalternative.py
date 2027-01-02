@@ -184,6 +184,180 @@ def transform_function(source, func_name, do_break=True, do_not=True):
 
 	return source[:start] + func_text + source[end:]
 
+def skip_string_or_comment(text, index, end):
+	char = text[index]
+	if char in ("'", '"', '`'):
+		index += 1
+		while index < end:
+			if text[index] == '\\':
+				index += 2
+			elif text[index] == char:
+				return index + 1
+			else:
+				index += 1
+		return end
+	if char == '/' and index + 1 < end:
+		if text[index + 1] == '/':
+			newline = text.find('\n', index + 2, end)
+			return end if newline == -1 else newline
+		if text[index + 1] == '*':
+			close = text.find('*/', index + 2, end)
+			return end if close == -1 else close + 2
+	return None
+
+def find_matching_code_delimiter(text, open_index):
+	pairs = {'(': ')', '[': ']', '{': '}'}
+	closing = {value: key for key, value in pairs.items()}
+	stack = [text[open_index]]
+	index = open_index + 1
+	while index < len(text):
+		skipped = skip_string_or_comment(text, index, len(text))
+		if skipped is not None:
+			index = skipped
+			continue
+		char = text[index]
+		if char in pairs:
+			stack.append(char)
+		elif char in closing:
+			if not stack or stack[-1] != closing[char]:
+				raise ValueError(f"Unexpected {char!r} while matching delimiter")
+			stack.pop()
+			if not stack:
+				return index
+		index += 1
+	raise ValueError("No matching delimiter found")
+
+def code_identifiers(text, start=0, end=None):
+	if end is None:
+		end = len(text)
+	index = start
+	while index < end:
+		skipped = skip_string_or_comment(text, index, end)
+		if skipped is not None:
+			index = skipped
+			continue
+		char = text[index]
+		if char.isalpha() or char in '_$':
+			word_start = index
+			index += 1
+			while index < end and (text[index].isalnum() or text[index] in '_$'):
+				index += 1
+			yield text[word_start:index], word_start, index
+		else:
+			index += 1
+
+def skip_code_whitespace(text, index, end):
+	while index < end:
+		if text[index].isspace():
+			index += 1
+			continue
+		skipped = skip_string_or_comment(text, index, end)
+		if skipped is None:
+			break
+		index = skipped
+	return index
+
+def split_for_header(header):
+	parts = []
+	part_start = 0
+	stack = []
+	pairs = {'(': ')', '[': ']', '{': '}'}
+	closing = {value: key for key, value in pairs.items()}
+	index = 0
+	while index < len(header):
+		skipped = skip_string_or_comment(header, index, len(header))
+		if skipped is not None:
+			index = skipped
+			continue
+		char = header[index]
+		if char in pairs:
+			stack.append(char)
+		elif char in closing and stack and stack[-1] == closing[char]:
+			stack.pop()
+		elif char == ';' and not stack:
+			parts.append(header[part_start:index])
+			part_start = index + 1
+		index += 1
+	parts.append(header[part_start:])
+	return parts
+
+def loop_body_range(text, keyword, start, end):
+	index = skip_code_whitespace(text, start + len(keyword), end)
+	if keyword != 'do':
+		if index >= end or text[index] != '(':
+			return None
+		index = find_matching_code_delimiter(text, index) + 1
+		index = skip_code_whitespace(text, index, end)
+	if index >= end or text[index] != '{':
+		return None
+	close = find_matching_code_delimiter(text, index)
+	return index, close + 1
+
+def loop_has_continue(text, body_start, body_end):
+	tokens = list(code_identifiers(text, body_start + 1, body_end))
+	nested_bodies = []
+	for word, start, _ in tokens:
+		if word in ('for', 'while', 'do'):
+			body = loop_body_range(text, word, start, body_end)
+			if body is not None:
+				nested_bodies.append(body)
+	for word, start, _ in tokens:
+		if word == 'continue' and not any(
+			nested_start <= start < nested_end for nested_start, nested_end in nested_bodies
+		):
+			return True
+	return False
+
+def convert_for_without_continue(source):
+	converted = 0
+	while True:
+		candidate = None
+		for word, start, end in code_identifiers(source):
+			if word != 'for':
+				continue
+			open_paren = skip_code_whitespace(source, end, len(source))
+			if open_paren >= len(source) or source[open_paren] != '(':
+				continue
+			close_paren = find_matching_code_delimiter(source, open_paren)
+			parts = split_for_header(source[open_paren + 1:close_paren])
+			if len(parts) != 3:
+				continue
+			open_brace = skip_code_whitespace(source, close_paren + 1, len(source))
+			if open_brace >= len(source) or source[open_brace] != '{':
+				continue
+			close_brace = find_matching_code_delimiter(source, open_brace)
+			if loop_has_continue(source, open_brace, close_brace + 1):
+				continue
+			candidate = (start, close_paren, open_brace, close_brace, parts)
+			break
+		if candidate is None:
+			break
+
+		start, close_paren, open_brace, close_brace, parts = candidate
+		init, condition, increment = (part.strip() for part in parts)
+		line_start = source.rfind('\n', 0, start) + 1
+		line_indent = source[line_start:start]
+		indent = line_indent if not line_indent.strip() else ''
+		body = source[open_brace + 1:close_brace]
+		if increment:
+			body_content = body.rstrip()
+			body_indent = next(
+				(line[:len(line) - len(line.lstrip(' \t'))]
+				 for line in body.splitlines() if line.strip()),
+				indent + '\t'
+			)
+			body = body_content + '\n' + body_indent + increment + ';\n' + indent
+
+		replacement = ''
+		if init:
+			replacement = init + ';\n' + indent
+		replacement += 'while (' + (condition or 'true') + ')'
+		replacement += source[close_paren + 1:open_brace + 1]
+		replacement += body + '}'
+		source = source[:start] + replacement + source[close_brace + 1:]
+		converted += 1
+	return source, converted
+
 def resolve_control_file(target_path, dbg_marker='.dbg'):
 	"""
 	Given the target source-file path like '../a.dbg/0_1' or '../a.dbg/4'
@@ -232,32 +406,38 @@ def run(target_path):
 	back to target_path in place."""
 	base, suffix, control_file = resolve_control_file(target_path)
 
-	if not os.path.isfile(control_file):
-		return
-
 	global verbose
-	verbose=os.environ.get("is_debug")
+	verbose=os.environ.get("verbose")
 
 	if not os.path.isfile(target_path):
 		raise FileNotFoundError(f"Target file not found: {target_path}")
 
-	with open(control_file) as f:
-		control_lines = [ln.strip() for ln in f if ln.strip()]
-
-	with open(target_path) as f:
+	with open(target_path, encoding="utf-8") as f:
 		source = f.read()
 
-	for line in control_lines:
-		func_name, do_break, do_not = parse_control_line(line)
-		if not do_break and not do_not:
-			error(f"Error: no 'b' or '!' flag on line '{line}'")
-		try:
-			source = transform_function(source, func_name, do_break=do_break, do_not=do_not)
-			info(f"Transformed '{func_name}' (b={do_break}, !={do_not})")
-		except ValueError as e:
-			error(f"Error: '{func_name}': {e}")
+	# ffdec wraps identifiers that are reserved words (or otherwise invalid)
+	# in section signs, e.g. §new§; the SWF stores the bare identifier.
+	source = re.sub(r'(?<!§)§([^§]+)§(?!§)', r'\1', source)
 
-	with open(target_path, 'w') as f:
+	if os.path.isfile(control_file):
+		with open(control_file) as f:
+			control_lines = [ln.strip() for ln in f if ln.strip()]
+
+		for line in control_lines:
+			func_name, do_break, do_not = parse_control_line(line)
+			if not do_break and not do_not:
+				error(f"Error: no 'b' or '!' flag on line '{line}'")
+			try:
+				source = transform_function(source, func_name, do_break=do_break, do_not=do_not)
+				info(f"Transformed '{func_name}' (b={do_break}, !={do_not})")
+			except ValueError as e:
+				error(f"Error: '{func_name}': {e}")
+
+	source, converted = convert_for_without_continue(source)
+	if converted:
+		info(f"Converted {converted} for-loop(s) without continue to while")
+
+	with open(target_path, 'w', encoding="utf-8") as f:
 		f.write(source)
 
 	info(f"Updated: {target_path}")

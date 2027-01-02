@@ -1,0 +1,3 @@
+. ~/games/ffdec
+export ffdec=$ffd
+go_to_another_launcher=rfo ./t

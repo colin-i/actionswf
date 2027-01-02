@@ -1,2 +1,3 @@
 #!/bin/sh
 s=s ${RUN__SHELL} ./a
+${RUN__SHELL} ./t
